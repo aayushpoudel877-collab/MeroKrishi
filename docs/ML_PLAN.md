@@ -1,31 +1,31 @@
-# Machine Learning Plan
+# ML Plan
 
-This document follows the project proposal. It describes intended experiments; no performance result is asserted until measured on the actual datasets.
+This file describes the experiments planned for AgroSathi. Results will be added after the models are trained on the verified datasets.
 
 ## Crop recommendation
 
-- Inputs: N, P, K, pH, temperature, humidity and rainfall.
-- Target: crop label.
-- Model: Random Forest Classifier.
-- Split: stratified 80/20 train/test; 5-fold cross-validation on the training partition.
-- Baseline: Decision Tree.
-- Metrics: accuracy, precision, recall, F1-score and confusion matrix.
-- Output: up to three ranked crop classes.
+- **Inputs:** nitrogen, phosphorus, potassium, pH, temperature, humidity and rainfall.
+- **Target:** crop label.
+- **Model:** Random Forest Classifier.
+- **Evaluation:** stratified 80/20 train/test split, with 5-fold cross-validation on the training portion.
+- **Baseline:** Decision Tree.
+- **Metrics:** accuracy, precision, recall, F1-score and confusion matrix.
+- **Output:** up to three ranked crop suggestions.
 
-Use the actual dataset's verified units and feature order. Class probabilities are model scores; calibration must be tested before calling them calibrated confidence. Report macro and weighted metrics where class balance warrants it.
+Check the dataset's units and feature order before training. Random Forest class probabilities are model scores; they should not be called calibrated confidence unless calibration is tested.
 
-## Vegetable price forecasting
+## Vegetable price forecast
 
-- Target: daily wholesale price for selected vegetables from Kalimati records, normalized to NPR/kg after source units are verified.
-- Model: Random Forest Regressor.
-- Features: past prices (including documented lags), 7-day rolling average and calendar features such as month and day of week.
-- Split: chronological train/validation/test; never shuffle dates across the test boundary.
-- Baseline: previous-day price.
-- Metrics: MAE and RMSE in NPR/kg.
-- Horizon: next 7 days.
+- **Target:** daily wholesale price for the selected vegetables, converted to NPR/kg after checking the source units.
+- **Model:** Random Forest Regressor.
+- **Features:** past prices, documented lags, a seven-day rolling average and calendar values such as month and day of week.
+- **Evaluation:** chronological train, validation and test periods.
+- **Baseline:** previous-day price.
+- **Metrics:** MAE and RMSE in NPR/kg.
+- **Forecast:** the next seven days.
 
-Define whether the model predicts each horizon directly or recursively before implementation. Rolling features must be calculated using only observations available at each forecast origin. Do not train on future target values or use a random split for the price series.
+Decide whether each forecast day is predicted directly or uses earlier predictions before implementation. At each forecast date, features must use only information that would have been available then.
 
-## Reproducibility and artifact record
+## What to record
 
-Record dataset version/hash, source and license/access terms, feature schema, split dates, random seed, library versions, hyperparameters, baseline metrics and model metrics. Store the final model with matching metadata. Model promotion requires an evaluation report and must not silently replace the active model with a worse or invalid candidate.
+For each training run, save the data source/version, checksum, feature list, split dates, random seed, library versions, settings and metrics. Keep the model and its metadata together. Review the evaluation before switching the active model.
