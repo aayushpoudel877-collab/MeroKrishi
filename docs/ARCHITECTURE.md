@@ -1,63 +1,50 @@
-# System Architecture — Phase 1 Design
+# Architecture
 
-## Scope
+AgroSathi is planned as a web application with a React frontend, a FastAPI backend and a small SQLite database.
 
-The application supports the proposal's core activities:
-- crop recommendation from N, P, K, soil pH, temperature, humidity and rainfall;
-- historical wholesale price charts and a 7-day forecast for selected vegetables from Kalimati market records;
-- farmer registration/login and recommendation history;
-- administrator CSV price-data upload, statistics, model retraining and evaluation scores;
-- English and Nepali labels on the main interface.
+## Main parts
 
-Excluded from the proposal: native mobile app, plant-disease image detection, IoT soil sensors, satellite data, marketplace/order/payment functions and forecasting all commodities.
+- **Frontend:** React and Tailwind CSS for the pages; Chart.js for price charts.
+- **API:** FastAPI handles login, input validation, recommendations, price data and admin actions.
+- **Crop model:** a Random Forest classifier that ranks suitable crop labels from soil and weather values.
+- **Price model:** a Random Forest regressor that forecasts selected vegetable prices.
+- **Database:** SQLite stores users, recommendation history, price records and model evaluation details.
+- **Training scripts:** clean the source data, build features, train models and save evaluation results.
 
-## Components
+## Farmer flow
 
-1. **React + Tailwind CSS frontend:** farmer and administrator pages; Chart.js for historical/forecast charts.
-2. **FastAPI REST backend:** authentication, request validation, crop recommendation, price history/forecast, history and admin routes.
-3. **ML inference layer:** separately versioned Random Forest Classifier and Random Forest Regressor; feature construction shared with training code.
-4. **SQLite database:** users, recommendation history, normalized price observations and model evaluation/version metadata.
-5. **Offline training pipeline:** source validation, preprocessing, feature engineering, model training, evaluation and candidate artifact creation.
+1. The farmer enters soil and weather values or chooses a vegetable.
+2. The frontend sends the request to the API.
+3. The API checks the input and whether the required data/model is available.
+4. The relevant service returns crop suggestions or price estimates.
+5. Signed-in farmers can save and view their recommendation history.
 
-## Farmer request flow
+If the model or data is unavailable, the app should explain that instead of making up a result.
 
-1. Farmer enters crop conditions or selects a vegetable.
-2. Frontend calls the versioned REST API.
-3. Backend validates request and checks data/model availability.
-4. Crop service orders the classifier's top three classes; price service creates only forecast-time-available features.
-5. Backend returns estimates, model version and limitations; recommendation history is saved for authenticated users.
-6. Frontend presents the result in plain language.
+## Admin flow
 
-## Administrator flow
+An admin uploads a price CSV. The backend checks its columns and rows before importing it. Model retraining creates a candidate model and evaluation report. A separate step checks whether that model can become active, so a failed or worse model does not silently replace the current one.
 
-1. Admin uploads a price CSV.
-2. Backend validates file structure, rows, duplicates, units and provenance.
-3. Valid records are previewed and imported according to a documented conflict policy.
-4. Admin starts model retraining.
-5. Candidate model is evaluated against the agreed test strategy and baseline.
-6. Evaluation results are stored. Model activation must be a separate safe promotion step after validation.
+## Important decisions
 
-## Design constraints
+- Training and prediction must use the same feature names, order, units and transformations.
+- Price tests must use later dates than the training data.
+- Model scores are estimates, not guarantees.
+- Weather lookup by location is optional. Manual weather input remains available.
+- Secrets stay outside the repository, and admin routes require authorization.
+- SQLite is for this project prototype. A different database can be considered later if needed.
 
-- Training and inference must use identical feature names, order, units and transformations.
-- Price forecasting must use chronological splits and avoid future leakage.
-- A missing or stale model/data source must produce a clear unavailable state, not invented predictions.
-- Crop model scores are estimates; do not call them calibrated confidence without calibration evidence.
-- FR10 weather lookup is optional and cannot replace manual input or become a core dependency.
-- Secrets belong in environment configuration; admin actions require authorization.
-- SQLite is the academic prototype database; PostgreSQL is a possible deployment migration, not a Phase 1 requirement.
-
-## Proposed repository organization
+## Planned folders
 
 ```text
 backend/
   app/
-    api/          # versioned route modules
-    core/         # settings and security
-    db/           # database models/session
-    schemas/      # request/response contracts
-    services/     # crop, price, history, admin services
-    ml/           # model loading and inference
+    api/
+    core/
+    db/
+    schemas/
+    services/
+    ml/
     main.py
   tests/
 frontend/
@@ -67,8 +54,9 @@ frontend/
     pages/
     services/
     i18n/
-docs/
 data/
-  raw/            # ignored local source data
-  processed/      # ignored reproducible outputs
+  raw/        # local source files; ignored by Git
+  processed/  # generated files; ignored by Git
 ```
+
+The frontend and most backend modules are still planned, not implemented.
