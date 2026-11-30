@@ -1,8 +1,8 @@
-# AgroSathi
+# AgroSathi - FYP
 
 AgroSathi is a final-year project to help Nepali farmers explore crop suggestions and vegetable market prices.
 
-## What it is meant to do
+## Planned features
 
 - Suggest up to three crops from soil and weather details.
 - Show past wholesale prices for selected vegetables.
@@ -12,7 +12,7 @@ AgroSathi is a final-year project to help Nepali farmers explore crop suggestion
 
 The recommendations and forecasts are estimates. They are not a guarantee of crop success or future prices.
 
-## Tech stack
+## Tools
 
 React, Tailwind CSS, Chart.js, FastAPI, SQLite and scikit-learn.
 
