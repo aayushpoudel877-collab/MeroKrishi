@@ -1,7 +1,17 @@
 """FastAPI application entry point for the agricultural decision-support API."""
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+
+def get_allowed_origins() -> list[str]:
+    """Read the frontend origins from the environment."""
+    configured_origins = os.getenv("AGROSATHI_CORS_ORIGINS", "http://localhost:5173")
+    origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",")]
+    return list(dict.fromkeys(origin for origin in origins if origin))
+
 
 app = FastAPI(
     title="AgroSathi API",
@@ -12,12 +22,11 @@ app = FastAPI(
     redoc_url="/api/v1/redoc",
 )
 
-# Restrict origins through configuration before deploying publicly.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=get_allowed_origins(),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
