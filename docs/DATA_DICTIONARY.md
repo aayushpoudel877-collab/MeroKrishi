@@ -2,8 +2,6 @@
 
 This page lists the fields the app needs. Check the downloaded data before setting strict input ranges or assuming units. Column names alone are not enough to confirm what a value means.
 
- Check units, ranges and normalization against the actual source before training.
-
 ## Crop recommendation
 
 | Field | Type | Meaning | Unit/source requirement |
