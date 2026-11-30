@@ -1,27 +1,44 @@
-# Data Dictionary
+# Data Dictionary — Phase 1 Contract
 
-## Crop recommendation dataset
+The fields below are required logical fields. Dataset-specific units, valid ranges and normalization rules must be verified against the actual source in Phase 2 before training or strict range validation. Do not infer them from column names.
 
-| Field | Meaning | Unit |
+## Crop recommendation
+
+| Field | Type | Meaning | Unit/source requirement |
+|---|---|---|---|
+| nitrogen | numeric | Nitrogen (N) | Confirm dataset definition |
+| phosphorus | numeric | Phosphorus (P) | Confirm dataset definition |
+| potassium | numeric | Potassium (K) | Confirm dataset definition |
+| ph | numeric | Soil pH | pH scale |
+| temperature | numeric | Temperature | Confirm source unit; proposal expects temperature |
+| humidity | numeric | Relative humidity | Confirm source unit |
+| rainfall | numeric | Rainfall | Confirm source unit |
+| label | string | Crop class | Canonical crop label from dataset |
+
+Proposal dataset: public crop recommendation dataset cited as Ingle (n.d.), Kaggle, approximately 2,200 records and 22 crop classes. Verify actual downloaded version, row/class counts, license/access terms and source columns before recording these as final dataset facts.
+
+## Vegetable wholesale price records
+
+| Field | Type | Required meaning |
 |---|---|---|
-| N | Nitrogen content | dataset-defined; document before use |
-| P | Phosphorus content | dataset-defined; document before use |
-| K | Potassium content | dataset-defined; document before use |
-| temperature | Ambient temperature | °C |
-| humidity | Relative humidity | % |
-| ph | Soil pH | pH scale |
-| rainfall | Rainfall | mm |
-| label | Recommended crop class | normalized crop name |
+| date | ISO date | Market observation date |
+| vegetable | string | Canonical selected-vegetable name |
+| price_npr_per_kg | numeric | Wholesale price normalized to NPR/kg |
+| market | string | Market identifier; proposal uses Kalimati |
+| source | string | Source URL or source record identifier |
 
-Do not assume nutrient units from a dataset title. Confirm the source documentation and preserve that definition in the training report.
+The original Kalimati source may use commodity-specific grades, units or price columns. Preserve source fields in the raw dataset and document any conversion. Do not merge different grades or units without an explicit rule.
 
-## Vegetable market prices
+## CSV template
 
-Required normalized fields:
-- `date`: ISO-8601 market observation date
-- `vegetable`: canonical commodity identifier/name
-- `price_npr_per_kg`: numeric wholesale price in NPR/kg
-- `market`: market identifier (initially Kalimati)
-- `source`: source URL or documented source identifier
+The repository template is a normalized import format, not a claim that the official source provides exactly these columns. Before import:
+- parse dates consistently;
+- reject blank commodity/date/price;
+- require finite positive price values;
+- identify duplicate commodity + date + market (+ grade, if available);
+- retain a source/provenance field;
+- report invalid rows rather than silently dropping them.
 
-Retain original source columns in raw files. Keep cleaned records in a separate generated location and document transformations.
+## Provenance record required for each dataset
+
+Record source title/URL, publisher/owner, retrieval date, license or access terms, original filename/version, row and column counts, date coverage (for prices), transformations, and checksum. Keep raw and processed data separate.

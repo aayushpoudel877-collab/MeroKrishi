@@ -1,29 +1,29 @@
 # AgroSathi — Crop Recommendation & Vegetable Price Forecasting
 
-A web-based agricultural decision-support system for Nepali farmers. It combines:
+A web-based agricultural decision-support system for Nepali farmers, based on the submitted final-year project proposal.
 
-- **Crop recommendation:** ranks the top three crops from N, P, K, soil pH, temperature, humidity and rainfall.
-- **Vegetable price forecasting:** displays historical wholesale prices and a short-term (7-day) forecast for selected vegetables.
-- **Farmer tools:** accounts, recommendation history, English/Nepali UI labels.
-- **Administration:** CSV price-data upload, dataset checks, model evaluation and retraining.
+## Project features (planned)
 
-> Predictions are decision-support estimates, not guarantees. Model quality depends on the representativeness and quality of the data.
+- **Crop recommendation:** rank up to three crops using N, P, K, soil pH, temperature, humidity and rainfall.
+- **Vegetable price forecasting:** historical Kalimati wholesale prices and a 7-day forecast for selected vegetables.
+- **Farmer functions:** secure account access, recommendation history and English/Nepali interface labels.
+- **Admin functions:** CSV price-data upload, statistics, model retraining and evaluation-score viewing.
 
-## Planned stack
+Predictions are estimates, not guarantees. The system does not replace agricultural expert advice.
+
+## Planned technology
 
 - Frontend: React, Tailwind CSS, Chart.js
-- API: Python, FastAPI, Pydantic
-- Storage: SQLite for the academic prototype
+- API: Python, FastAPI
+- Database: SQLite (academic prototype)
 - ML: pandas, NumPy, scikit-learn (Random Forest Classifier and Regressor)
-- Testing: pytest, HTTPX/TestClient
+- Tests: pytest, HTTPX/TestClient
 
 ## Repository status
 
-This repository is being established from the final-year project proposal. The roadmap documents the intended phases; features should be marked complete only after implementation and tests.
+The repository contains the initial foundation and corrected Phase 1 requirements/design documentation. ML models, database features, complete API and frontend are not yet implemented. A phase is complete only when its exit criteria and tests are satisfied.
 
-## Development quick start
-
-### Backend
+## Backend quick start
 
 ```bash
 cd backend
@@ -34,19 +34,20 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-API health check: `GET /api/v1/health`
+Health endpoint: `GET /api/v1/health`
 
-### Frontend
+## Documentation
 
-The React frontend will be scaffolded in a later phase after the API contract and data models are stable.
-
-## Project documentation
-
-- [Phased roadmap](docs/ROADMAP.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Phase 1 review and correction log](docs/PHASE1_REVIEW.md)
+- [Requirements traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md)
+- [User stories and acceptance criteria](docs/USER_STORIES.md)
 - [Architecture and data flow](docs/ARCHITECTURE.md)
-- [Dataset and ML evaluation plan](docs/ML_PLAN.md)
 - [API contract](docs/API_CONTRACT.md)
+- [Data dictionary and provenance requirements](docs/DATA_DICTIONARY.md)
+- [ML plan and evaluation](docs/ML_PLAN.md)
+- [Contribution guidelines](CONTRIBUTING.md)
 
 ## Academic scope
 
-This implementation follows the proposal: crop recommendation using soil/weather inputs and next-week vegetable price forecasting, with an admin workflow for price CSV uploads and model retraining. Image disease detection, IoT sensors, marketplace/payment functions and a native mobile app are out of scope.
+The proposal excludes a native mobile app, image-based plant disease detection, IoT soil sensors, satellite data, marketplace/order/payment features and forecasting all agricultural commodities. Optional location-based weather fetching (FR10) must not block manual weather input.
