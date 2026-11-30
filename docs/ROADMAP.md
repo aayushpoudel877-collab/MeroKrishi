@@ -1,6 +1,6 @@
 # Roadmap
 
-This is the planned order of work. A phase is finished when its main work is implemented and tested, not just when the documents are written.
+This is the order I plan to follow. Each phase should be implemented and tested before I call it finished.
 
 ## Phase 0 - Project setup
 Set up the repository, backend entry point and test workflow. Keep credentials, local datasets and generated model files out of Git.
@@ -45,7 +45,7 @@ Connect the frontend, API, database and models. Test normal use, invalid inputs,
 ## Phase 8 - Final release
 Document setup and deployment. Prepare the user guide, demo, report and presentation. Tag a version that can be set up again from a clean environment.
 
-## Working rules
+## A few rules
 - Keep commits focused and use clear messages.
 - Don't report a feature as finished before it works.
 - Don't publish model scores until they have been measured.
