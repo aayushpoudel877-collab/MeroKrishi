@@ -1,6 +1,6 @@
 # Roadmap
 
-This is the order I plan to follow. Each phase should be implemented and tested before I call it finished.
+This is the order I plan to follow. Each phase should be implemented and tested before I call it finished. The project must meet the uploaded BIT FYP guideline; see the [guideline checklist](FYP_GUIDELINE_CHECKLIST.md).
 
 ## Phase 0 - Project setup
 Set up the repository, backend entry point and test workflow. Keep credentials, local datasets and generated model files out of Git.
@@ -28,7 +28,7 @@ Build a seven-day forecast for the selected vegetables. Use past prices and cale
 **Done when:** the forecast can be reproduced and MAE/RMSE are reported in NPR/kg.
 
 ## Phase 5 - Backend and database
-Build the planned API, SQLite storage, login, recommendation history and admin tools. Validate requests and uploaded CSV files. Keep model retraining separate from activating a new model.
+Build the planned API, PostgreSQL storage, login, recommendation history and admin tools. Create the ERD and schema. Validate requests and uploaded CSV files. Keep model retraining separate from activating a new model.
 
 **Done when:** endpoint, database and access-control tests pass.
 
@@ -37,16 +37,21 @@ Build the React pages for crop inputs, recommendations, price history and foreca
 
 **Done when:** the main farmer flows work with the API on desktop and mobile-sized screens.
 
-## Phase 7 - Integration
-Connect the frontend, API, database and models. Test normal use, invalid inputs, missing data and access restrictions. Record issues and fixes.
+## Phase 7 - Integration and deployment
+Connect the frontend, API, PostgreSQL and models. Test normal use, invalid inputs, missing data and access restrictions. Deploy to a cloud service or local server and record the setup.
 
-**Done when:** all Must requirements pass and remaining limitations are written down.
+**Done when:** all Must requirements pass and the deployed system can be set up again from the documented instructions.
 
-## Phase 8 - Final release
-Document setup and deployment. Prepare the user guide, demo, report and presentation. Tag a version that can be set up again from a clean environment.
+## Phase 8 - FYP documentation and final release
+Prepare the SRS, UML/DFD/ERD, model training and evaluation report, test report, user/deployment guide, APA final report and presentation slides. Add screenshots and measured results to the README/report. Follow the chapter structure and formatting in the guideline checklist.
 
-## A few rules
+**Done when:** the report and presentation reflect the working system, actual test results and known limitations.
+
+## GitHub routine
+- Work on feature branches and merge reviewed changes into main.
+- Aim for at least 3–5 meaningful commits each week, as required by the guideline.
 - Keep commits focused and use clear messages.
+- Invite the supervisor as a collaborator.
 - Don't report a feature as finished before it works.
 - Don't publish model scores until they have been measured.
 - Keep the agreed project scope unless a change is approved.
