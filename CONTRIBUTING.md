@@ -5,8 +5,9 @@
 2. Create a focused branch using `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`.
 3. Keep changes small and describe the reason in the commit.
 4. Add or update tests for behavior changes.
-5. Run backend tests from `backend/` with `pytest -q`.
-6. Open a pull request to `main` with a summary, testing evidence and any limitations.
+5. From `backend/`, install development dependencies with `pip install -r requirements-dev.txt`.
+6. Run `ruff check .` and `python -m pytest -q` from `backend/`.
+7. Open a pull request to `main` with a summary, testing evidence and any limitations.
 
 ## Commit convention
 Use concise conventional commits, for example:
