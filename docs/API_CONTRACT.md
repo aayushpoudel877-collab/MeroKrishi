@@ -1,6 +1,6 @@
-# API Plan
+# API Routes
 
-These are the routes the app is expected to use. A route is not implemented just because it appears here. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Dates use ISO 8601. Prices are shown in NPR/kg after checking the source units; record any conversion.
+These routes are planned for the app. Listing a route here does not mean it has been built yet. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Dates use ISO 8601. Prices are shown in NPR/kg after checking the source units; record any conversion.
 
 ## System
 
