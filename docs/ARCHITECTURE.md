@@ -1,6 +1,6 @@
 # Architecture
 
-AgroSathi is planned as a web application with a React frontend, a FastAPI backend and a small SQLite database.
+AgroSathi will be a web app with a React frontend, FastAPI backend and SQLite database.
 
 ## Main parts
 
@@ -25,7 +25,7 @@ If the model or data is unavailable, the app should explain that instead of maki
 
 An admin uploads a price CSV. The backend checks its columns and rows before importing it. Model retraining creates a candidate model and evaluation report. A separate step checks whether that model can become active, so a failed or worse model does not silently replace the current one.
 
-## Important decisions
+## Notes
 
 - Training and prediction must use the same feature names, order, units and transformations.
 - Price tests must use later dates than the training data.
@@ -59,4 +59,4 @@ data/
   processed/  # generated files; ignored by Git
 ```
 
-The frontend and most backend modules are still planned, not implemented.
+Most of the frontend and backend modules still need to be built.
