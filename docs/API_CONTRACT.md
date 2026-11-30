@@ -1,8 +1,6 @@
 # API Plan
 
-These are the routes the app is expected to use. A route is not implemented just because it appears here. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Prices are shown in NPR/kg once the source units have been checked.
-
- Dates use ISO 8601. Record any price-unit conversion.
+These are the routes the app is expected to use. A route is not implemented just because it appears here. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Dates use ISO 8601. Prices are shown in NPR/kg after checking the source units; record any conversion.
 
 ## System
 
