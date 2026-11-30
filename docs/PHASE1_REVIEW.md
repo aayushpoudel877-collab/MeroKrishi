@@ -1,6 +1,6 @@
 # Phase 1 Review
 
-I checked the first set of project documents against the final-year proposal. Several things needed to be clearer before starting the models and application.
+I compared the first project documents with my final-year proposal and found a few things to clear up before building the app.
 
 ## What needed fixing
 
@@ -13,11 +13,11 @@ I checked the first set of project documents against the final-year proposal. Se
 - The design did not explain how a newly trained model would be checked before becoming active.
 - Weather lookup needed to stay optional, as stated in the proposal.
 
-## What changed
+## Changes made
 
 The documents now include a requirements matrix, user stories, API paths and access roles. The data dictionary explains what needs to be checked when the real datasets are downloaded. The ML plan keeps the proposed crop-model evaluation and uses chronological testing for price forecasts. The architecture also separates model evaluation from model activation.
 
-## Still to confirm
+## Things to check later
 
 - Exact crop dataset version, license, units and record/class counts.
 - Which vegetables will be included and how Kalimati grades and units will be handled.

@@ -1,6 +1,6 @@
 # ML Plan
 
-This file describes the experiments planned for AgroSathi. Results will be added after the models are trained on the verified datasets.
+This is the model plan for AgroSathi. I will add the results after training with the checked datasets.
 
 ## Crop recommendation
 
@@ -26,6 +26,6 @@ Check the dataset's units and feature order before training. Random Forest class
 
 Decide whether each forecast day is predicted directly or uses earlier predictions before implementation. At each forecast date, features must use only information that would have been available then.
 
-## What to record
+## Training notes
 
 For each training run, save the data source/version, checksum, feature list, split dates, random seed, library versions, settings and metrics. Keep the model and its metadata together. Review the evaluation before switching the active model.
