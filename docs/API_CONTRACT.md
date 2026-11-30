@@ -1,8 +1,8 @@
-# API Contract — Phase 1 Design
+# API Plan
 
-This is the planned contract for implementation. An endpoint listed here is not considered implemented until it exists and has tests.
+These are the routes the app is expected to use. A route is not implemented just because it appears here. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Prices are shown in NPR/kg once the source units have been checked.
 
-Base prefix: `/api/v1`. All request and response bodies are JSON except CSV upload. Dates use ISO 8601. Price units are NPR per kg unless the verified source uses another unit; conversions must be recorded.
+ Dates use ISO 8601. Record any price-unit conversion.
 
 ## System
 
