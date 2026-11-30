@@ -1,4 +1,4 @@
-"""FastAPI application entry point for the agricultural decision-support API.""" 
+"""FastAPI application entry point for the agricultural decision-support API."""
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,11 +21,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
-api = FastAPI()
 
-@api.get("/health", tags=["system"])
+@app.get("/api/v1/health", tags=["system"])
 def health_check() -> dict[str, str]:
     """Return a lightweight liveness response."""
     return {"status": "ok", "service": "agrosathi-api", "version": app.version}
-
-app.mount("/api/v1", api)
