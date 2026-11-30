@@ -1,39 +1,28 @@
-# Phase 1 Review and Correction Log
+# Phase 1 Review
 
-## Review basis
+I checked the first set of project documents against the final-year proposal. Several things needed to be clearer before starting the models and application.
 
-Reviewed the initial repository foundation against the submitted project proposal (scope, objectives, FR1–FR10, NFRs, dataset plan, system flow and evaluation plan).
+## What needed fixing
 
-## Issues identified in the initial Phase 1 documentation
+- The requirements were listed, but there was no clear link from each one to a user story or test.
+- Some API paths could be interpreted in more than one way, and access permissions were missing.
+- Example crop names and scores looked too much like real model output.
+- Input units and ranges had not been checked against the actual dataset.
+- Random Forest scores were described in a way that could be mistaken for reliable confidence.
+- The price-data plan needed clearer handling of units, grades and duplicate records.
+- The design did not explain how a newly trained model would be checked before becoming active.
+- Weather lookup needed to stay optional, as stated in the proposal.
 
-1. Requirements were described at a high level but lacked a traceability matrix and acceptance evidence.
-2. API paths were not fully consistent: base-prefix notation could be read as double-prefixing, and endpoint access roles were not specified.
-3. The API contract used illustrative crop/score values without clearly separating examples from real predictions.
-4. Crop input units and ranges were not verified against the actual dataset; documenting arbitrary ranges would create incorrect validation.
-5. The phrase “confidence score” could imply calibrated certainty. Random Forest class probabilities are not automatically calibrated confidence.
-6. Price data normalization did not adequately account for market source units, grades and duplicate records.
-7. The architecture did not clearly distinguish model candidate evaluation from safe model activation.
-8. Optional location-based weather lookup risked becoming a dependency despite FR10 being a Could requirement.
-9. User stories, acceptance criteria and objective-to-test mapping were missing.
-10. Scope exclusions and proposal priorities needed to be made explicit to prevent feature drift.
+## What changed
 
-## Corrections made in this branch
+The documents now include a requirements matrix, user stories, API paths and access roles. The data dictionary explains what needs to be checked when the real datasets are downloaded. The ML plan keeps the proposed crop-model evaluation and uses chronological testing for price forecasts. The architecture also separates model evaluation from model activation.
 
-- Rewrote roadmap Phase 1 exit criteria and aligned later phases to the proposal.
-- Standardized the API prefix and listed full paths, access roles and requirement IDs.
-- Clarified that examples are placeholders and model scores are estimates.
-- Added a data dictionary that requires source-unit verification and provenance.
-- Updated architecture to reflect the proposal's modules, flows, scope and safe model promotion.
-- Corrected the ML plan to preserve the proposed split/metrics and prevent time-series leakage.
-- Added requirements traceability and user stories with acceptance criteria.
+## Still to confirm
 
-## Remaining decisions (must be resolved with actual data or supervisor review)
+- Exact crop dataset version, license, units and record/class counts.
+- Which vegetables will be included and how Kalimati grades and units will be handled.
+- How much price history is needed for a useful forecast.
+- The final login/logout approach.
+- Whether weather lookup can be used under a suitable provider's terms.
 
-- Confirm exact downloaded crop dataset version, license/terms, units, row count and class count.
-- Confirm selected vegetables, Kalimati data format, grade/unit handling and historical coverage.
-- Define minimum history needed for a 7-day forecast after exploratory data analysis.
-- Confirm token/session logout implementation details.
-- Confirm whether FR10 weather integration is feasible and permitted.
-- Review requirements and UI wording with the supervisor and, if possible, a farmer/adviser.
-
-No model metrics, dataset quality results or completed-feature claims are made by this review.
+These points need the actual data or a supervisor's decision. No model results or dataset-quality findings are claimed here.

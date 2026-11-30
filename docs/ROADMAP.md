@@ -1,67 +1,52 @@
-# Development Roadmap
+# Roadmap
 
-This roadmap follows the submitted final-year project proposal. Phases are milestones; a phase is complete only when its deliverables are implemented, reviewed and tested.
+This is the planned order of work. A phase is finished when its main work is implemented and tested, not just when the documents are written.
 
-## Phase 0 — Repository foundation
-- Establish repository, development documentation, backend entry point and test/CI conventions.
-- Keep local datasets, credentials and generated model files out of version control.
-**Exit criteria:** project setup is documented and backend health check is testable.
+## Phase 0 - Project setup
+Set up the repository, backend entry point and test workflow. Keep credentials, local datasets and generated model files out of Git.
 
-## Phase 1 — Requirements and system design (corrected)
-- Capture the proposal's scope, stakeholders, functional requirements FR1–FR10 and non-functional requirements.
-- Add traceability from each requirement to user stories, API endpoints, tests and acceptance criteria.
-- Define the API paths, request/response shapes, CSV schema, field units and validation approach.
-- Document system architecture, data flow, assumptions, exclusions and unresolved decisions.
-- Keep optional location-based weather fetching as a Could requirement, not a mandatory dependency.
-**Exit criteria:** requirements reviewed against the proposal; no contradictory endpoint paths or unapproved scope; all Must requirements have acceptance criteria and test mapping.
+**Done when:** the backend can be installed and its health check passes.
 
-## Phase 2 — Dataset collection and preprocessing
-- Obtain the proposal's public crop recommendation dataset and historical Kalimati daily wholesale price records for selected vegetables.
-- Verify source, access terms/license, retrieval date, schema, units and data coverage before using records.
-- Build reproducible cleaning and validation scripts; report duplicates, missing values, date gaps and outliers.
-- Do not fabricate data or commit personal, restricted or large raw datasets without review.
-**Exit criteria:** source/provenance record, data-quality report and reproducible processed dataset.
+## Phase 1 - Requirements and design
+Record the proposal's scope and FR1-FR10/NFR requirements. Connect requirements to user stories and tests. Agree on API paths, data fields, units and validation. Keep location-based weather lookup optional.
 
-## Phase 3 — Crop recommendation model
-- Train and evaluate a Random Forest Classifier using N, P, K, pH, temperature, humidity and rainfall.
-- Use stratified 80/20 train/test split and 5-fold cross-validation on training data, as proposed.
-- Report accuracy, precision, recall, F1 and confusion matrix; compare with a Decision Tree baseline.
-- Return the top three classes with model scores; do not label uncalibrated class probabilities as guaranteed confidence.
-**Exit criteria:** reproducible training, leakage checks, held-out metrics and model metadata.
+**Done when:** the requirements match the proposal and each Must requirement has a clear way to test it.
 
-## Phase 4 — Vegetable price forecasting model
-- Forecast the next 7 days for selected vegetables using historical wholesale prices.
-- Create lag and calendar features without future-data leakage.
-- Use chronological train/validation/test partitions and compare with the previous-day-price baseline.
-- Report MAE and RMSE in NPR/kg; disclose data gaps and forecast limitations.
-**Exit criteria:** reproducible forecast pipeline, time-based evaluation and baseline comparison.
+## Phase 2 - Data
+Get the crop dataset and Kalimati price records. Check their source, license, units and coverage. Write scripts to clean the data and report missing values, duplicates and unusual records.
 
-## Phase 5 — Backend and persistence
-- Implement the versioned FastAPI contract, SQLite persistence, authentication and recommendation history.
-- Add administrator-only CSV upload, model retraining and evaluation-score views.
-- Validate inputs and files; return clear errors; protect credentials and admin actions.
-**Exit criteria:** endpoint tests, persistence tests and access-control tests.
+**Done when:** the source details and data-quality report are available, and the processed data can be recreated.
 
-## Phase 6 — Farmer frontend
-- Build responsive React and Tailwind CSS pages with clear labels and English/Nepali UI.
-- Implement crop input/result flow and vegetable history/7-day forecast charts.
-- Add login, recommendation history and accessible loading/error/empty states.
-**Exit criteria:** farmer workflows work against the real API on desktop and mobile layouts.
+## Phase 3 - Crop model
+Train a Random Forest classifier using N, P, K, pH, temperature, humidity and rainfall. Use a stratified 80/20 split and 5-fold cross-validation on the training set. Compare it with a Decision Tree and report accuracy, precision, recall, F1 and the confusion matrix.
 
-## Phase 7 — Integration and system testing
-- Integrate frontend, API, database and model artifacts.
-- Test functional requirements, invalid inputs, missing data, security and usability.
-- Record test cases, pass rate, defects and fixes.
-**Exit criteria:** Must requirements pass; remaining limitations documented.
+**Done when:** training is repeatable and the held-out results and model details are recorded.
 
-## Phase 8 — Deployment and final submission
-- Document local setup, deployment, environment configuration and model/data maintenance.
-- Prepare user guide, screenshots, demo script, final report and presentation.
-- Tag a reproducible release.
-**Exit criteria:** clean setup and demonstrable end-to-end application.
+## Phase 4 - Price model
+Build a seven-day forecast for the selected vegetables. Use past prices and calendar features. Keep the test period later than the training period and compare results with a previous-day-price baseline.
 
-## Development rules
-1. Make focused commits with conventional messages.
-2. Do not claim a requirement or phase is complete without evidence.
-3. Do not publish model metrics until produced by the documented evaluation.
-4. Keep proposal scope intact unless a scope change is approved and recorded.
+**Done when:** the forecast can be reproduced and MAE/RMSE are reported in NPR/kg.
+
+## Phase 5 - Backend and database
+Build the planned API, SQLite storage, login, recommendation history and admin tools. Validate requests and uploaded CSV files. Keep model retraining separate from activating a new model.
+
+**Done when:** endpoint, database and access-control tests pass.
+
+## Phase 6 - Frontend
+Build the React pages for crop inputs, recommendations, price history and forecasts. Add login, history and English/Nepali labels. Show useful loading, error and empty states.
+
+**Done when:** the main farmer flows work with the API on desktop and mobile-sized screens.
+
+## Phase 7 - Integration
+Connect the frontend, API, database and models. Test normal use, invalid inputs, missing data and access restrictions. Record issues and fixes.
+
+**Done when:** all Must requirements pass and remaining limitations are written down.
+
+## Phase 8 - Final release
+Document setup and deployment. Prepare the user guide, demo, report and presentation. Tag a version that can be set up again from a clean environment.
+
+## Working rules
+- Keep commits focused and use clear messages.
+- Don't report a feature as finished before it works.
+- Don't publish model scores until they have been measured.
+- Keep the agreed project scope unless a change is approved.

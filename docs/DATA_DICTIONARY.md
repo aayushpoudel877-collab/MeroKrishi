@@ -1,6 +1,6 @@
-# Data Dictionary — Phase 1 Contract
+# Data Notes
 
-The fields below are required logical fields. Dataset-specific units, valid ranges and normalization rules must be verified against the actual source in Phase 2 before training or strict range validation. Do not infer them from column names.
+This page lists the fields the app needs. Check the downloaded data before setting strict input ranges or assuming units. Column names alone are not enough to confirm what a value means.
 
 ## Crop recommendation
 
