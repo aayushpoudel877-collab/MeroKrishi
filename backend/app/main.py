@@ -7,10 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 
 def get_allowed_origins() -> list[str]:
-    """Read the frontend origins from the environment."""
-    configured_origins = os.getenv("AGROSATHI_CORS_ORIGINS", "http://localhost:5173")
+    """Read explicit frontend origins from the environment."""
+    configured_origins = os.getenv(
+        "AGROSATHI_CORS_ORIGINS",
+        "http://localhost:5173",
+    )
     origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",")]
-    return list(dict.fromkeys(origin for origin in origins if origin))
+    return list(dict.fromkeys(origin for origin in origins if origin and origin != "*"))
 
 
 app = FastAPI(
@@ -25,8 +28,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_allowed_origins(),
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_credentials=False,
+    allow_methods=["GET"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
