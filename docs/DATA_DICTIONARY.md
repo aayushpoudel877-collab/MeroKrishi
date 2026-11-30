@@ -1,6 +1,6 @@
-# Data Notes
+# Data fields
 
-This page lists the fields the app needs. Check the downloaded data before setting strict input ranges or assuming units. Column names alone are not enough to confirm what a value means.
+These are the fields the app needs. Check the source files before setting input ranges or assuming units; a column name does not tell the whole story.
 
 ## Crop recommendation
 
