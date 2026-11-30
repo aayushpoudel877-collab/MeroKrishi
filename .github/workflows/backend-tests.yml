@@ -2,7 +2,7 @@ name: Backend tests
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main, "feature/**", "fix/**"]
   pull_request:
     branches: [main]
 
@@ -22,5 +22,5 @@ jobs:
         run: pip install -r requirements.txt
         working-directory: backend
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
         working-directory: backend
