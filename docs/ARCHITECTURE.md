@@ -1,6 +1,6 @@
 # Architecture
 
-AgroSathi will be a web app with a React frontend, FastAPI backend and SQLite database.
+AgroSathi will be a web app with a React frontend, FastAPI backend and PostgreSQL database.
 
 ## Main parts
 
@@ -8,7 +8,7 @@ AgroSathi will be a web app with a React frontend, FastAPI backend and SQLite da
 - **API:** FastAPI handles login, input validation, recommendations, price data and admin actions.
 - **Crop model:** a Random Forest classifier that ranks suitable crop labels from soil and weather values.
 - **Price model:** a Random Forest regressor that forecasts selected vegetable prices.
-- **Database:** SQLite stores users, recommendation history, price records and model evaluation details.
+- **Database:** PostgreSQL stores users, recommendation history, price records and model evaluation details.
 - **Training scripts:** clean the source data, build features, train models and save evaluation results.
 
 ## Farmer flow
@@ -32,7 +32,7 @@ An admin uploads a price CSV. The backend checks its columns and rows before imp
 - Model scores are estimates, not guarantees.
 - Weather lookup by location is optional. Manual weather input remains available.
 - Secrets stay outside the repository, and admin routes require authorization.
-- SQLite is for this project prototype. A different database can be considered later if needed.
+- PostgreSQL is the planned database because the FYP guideline lists it as recommended. SQLite will not be used for the web application's main database.
 
 ## Planned folders
 

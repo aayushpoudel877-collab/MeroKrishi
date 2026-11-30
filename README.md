@@ -1,6 +1,6 @@
 # AgroSathi - FYP
 
-AgroSathi is a final-year project to help Nepali farmers explore crop suggestions and vegetable market prices.
+AgroSathi is an individual final-year project to help Nepali farmers explore crop suggestions and vegetable market prices.
 
 ## Planned features
 
@@ -14,11 +14,11 @@ The recommendations and forecasts are estimates. They are not a guarantee of cro
 
 ## Tools
 
-React, Tailwind CSS, Chart.js, FastAPI, SQLite and scikit-learn.
+React, Tailwind CSS, Chart.js, FastAPI, PostgreSQL and scikit-learn.
 
 ## Current status
 
-The repository currently has the project setup, a health endpoint and the requirements/design documents. The crop model, price model, database features and frontend still need to be built.
+The repository has the project setup, a FastAPI health endpoint, backend tests and requirements/design notes. The crop model, price model, PostgreSQL database, frontend, authentication, deployment and complete documentation are not implemented yet.
 
 ## Run the backend
 
@@ -44,6 +44,7 @@ Health check: `GET /api/v1/health`
 ## Project notes
 
 - [Roadmap](docs/ROADMAP.md)
+- [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
 - [Phase 1 review](docs/PHASE1_REVIEW.md)
 - [Requirements](docs/REQUIREMENTS_TRACEABILITY.md)
 - [User stories](docs/USER_STORIES.md)
