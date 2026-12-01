@@ -1,31 +1,34 @@
 # ML Plan
 
-This is the model plan for AgroSathi. I will add the results after training with the checked datasets.
+This plan separates implemented code from work that still needs evaluation.
 
 ## Crop recommendation
 
-- **Inputs:** nitrogen, phosphorus, potassium, pH, temperature, humidity and rainfall.
-- **Target:** crop label.
-- **Model:** Random Forest Classifier.
-- **Evaluation:** stratified 80/20 train/test split, with 5-fold cross-validation on the training portion.
-- **Baseline:** Decision Tree.
-- **Metrics:** accuracy, precision, recall, F1-score and confusion matrix.
-- **Output:** up to three ranked crop suggestions.
+- Inputs: N, P, K, temperature, humidity, pH and rainfall.
+- Target: crop label.
+- Dataset: committed public crop recommendation benchmark; see `data/README.md`.
+- Baseline: Decision Tree Classifier.
+- Candidate: Random Forest Classifier.
+- Split: stratified 80/20 holdout.
+- Cross-validation: 5 folds on the training split only.
+- Metrics: accuracy, macro precision, macro recall, macro F1 and confusion matrix.
+- Output: up to three ranked crop classes.
 
-Check the dataset's units and feature order before training. Random Forest class probabilities are model scores; they should not be called calibrated confidence unless calibration is tested.
+Implemented in `backend/app/ml/crop_model.py`. The training script saves the model and metrics locally. Do not call class probability a calibrated confidence score unless calibration is separately tested. The benchmark is not local field validation.
 
-## Vegetable price forecast
+## Price forecasting
 
-- **Target:** daily wholesale price for the selected vegetables, converted to NPR/kg after checking the source units.
-- **Model:** Random Forest Regressor.
-- **Features:** past prices, documented lags, a seven-day rolling average and calendar values such as month and day of week.
-- **Evaluation:** chronological train, validation and test periods.
-- **Baseline:** previous-day price.
-- **Metrics:** MAE and RMSE in NPR/kg.
-- **Forecast:** the next seven days.
+- Source: selected historical Kalimati wholesale records in NPR per Kg.
+- Target: average wholesale price for the selected commodity grade.
+- Planned model: Random Forest Regressor.
+- Features: prior observed prices, lag values, shifted rolling statistics and calendar features.
+- Evaluation: chronological train/validation/test periods.
+- Baseline: previous observed price.
+- Metrics: MAE and RMSE in NPR/kg.
+- Forecast horizon: seven days.
 
-Decide whether each forecast day is predicted directly or uses earlier predictions before implementation. At each forecast date, features must use only information that would have been available then.
+Not implemented yet. The price series contains market-date gaps; do not forward-fill missing observations without a justified rule. At every evaluation/forecast point, features must use only information available before that point.
 
-## Training notes
+## Reproducibility
 
-For each training run, save the data source/version, checksum, feature list, split dates, random seed, library versions, settings and metrics. Keep the model and its metadata together. Review the evaluation before switching the active model.
+For every full training run, record the dataset path/version, source and license, data checksum, feature order, split, random seed, library versions, settings and metrics. Keep generated models and reports in local artifacts until reviewed.

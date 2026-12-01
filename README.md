@@ -1,27 +1,33 @@
 # AgroSathi
 
-AgroSathi is an individual final-year project to help Nepali farmers explore crop suggestions and vegetable market prices.
+AgroSathi is an individual final-year project that explores crop recommendation and vegetable wholesale price trends for Nepali farmers.
 
-## Planned features
+## What is in the repository now
 
-- Suggest up to three crops from soil and weather details.
-- Show historical wholesale prices for selected vegetables.
-- Forecast prices for the next seven days when enough data is available.
-- Let farmers save recommendations and use the site in English or Nepali.
-- Let an administrator upload price data and review model results.
+- FastAPI health endpoint.
+- Source-based crop recommendation benchmark CSV.
+- Historical Kalimati wholesale price extract for four commodity grades.
+- Dataset validation and a reproducible Random Forest crop training/evaluation pipeline.
+- Automated backend tests and Ruff checks.
 
-Recommendations and forecasts are estimates, not guarantees of crop success or future prices.
+The crop benchmark is not verified Nepal-specific field data. Kalimati prices are historical wholesale observations from one Kathmandu market, not retail prices or a live feed.
+
+## Planned system
+
+- React, Tailwind CSS and Chart.js frontend.
+- FastAPI backend and PostgreSQL database.
+- Top-three crop recommendations using soil and weather inputs.
+- Seven-day vegetable price forecasting.
+- Farmer accounts/history, English/Nepali interface and admin data/model tools.
+
+The price forecasting model, PostgreSQL integration, authentication, frontend and deployment are not implemented yet. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
 
 ## Technology
 
 - Frontend: React, Tailwind CSS and Chart.js
 - Backend: FastAPI
 - Database: PostgreSQL
-- Machine learning: scikit-learn
-
-## Current status
-
-The repository contains project documentation, a FastAPI health endpoint and backend tests. The crop and price models, PostgreSQL integration, frontend, authentication and deployment are not implemented yet.
+- ML: scikit-learn
 
 ## Run the backend
 
@@ -37,10 +43,10 @@ Activate the environment:
 - Windows: `.venv\\Scripts\\activate`
 - macOS/Linux: `source .venv/bin/activate`
 
-Install runtime dependencies and start the API:
+Install dependencies and run the API:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
@@ -48,20 +54,30 @@ Health check: `GET /api/v1/health`
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
-## Run backend checks
+## Validate datasets and train the crop model
 
-Install development dependencies:
+Run from `backend/`:
 
 ```bash
-pip install -r requirements-dev.txt
+python -m app.ml.datasets
+python -m scripts.train_crop_model
+```
+
+The training command writes a model and evaluation JSON to `backend/artifacts/`. Generated artifacts are not committed. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
+
+## Run checks
+
+From `backend/`:
+
+```bash
 ruff check .
 python -m pytest -q
 ```
 
-Run these commands from `backend/`.
+## Data and project documents
 
-## Project documents
-
+- [Dataset provenance and limitations](data/README.md)
+- [Data quality report](backend/reports/data_quality_report.md)
 - [Roadmap](docs/ROADMAP.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
 - [Phase 1 review](docs/PHASE1_REVIEW.md)
@@ -74,4 +90,4 @@ Run these commands from `backend/`.
 
 ## Scope
 
-The project does not include a native mobile app, disease detection, IoT sensors, satellite data or marketplace/payment features. Location-based weather lookup is optional; manual weather entry must remain available.
+No native mobile app, disease detection, IoT, satellite data, marketplace or payment features. Location-based weather lookup is optional; manual weather entry must remain available.
