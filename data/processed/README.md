@@ -1,18 +1,29 @@
 # Processed data
 
-This folder contains reproducible outputs created from source data in `data/raw/`.
-
 Run from `backend/`:
 
 ```bash
 python -m scripts.prepare_kalimati_dataset
 ```
 
-The script writes:
+The script reads the source parts in `data/raw/kalimati_source_parts/` and writes:
 
-- `kalimati_prices_cleaned_kg.csv` — valid records normalized to NPR/kg, grouped by commodity/date.
-- `kalimati_prices_excluded_non_kg.csv` — valid price records in other units, excluded from the kg model series.
-- `kalimati_prices_rejected.csv` — records with validation errors and reason codes.
-- `kalimati_quality_report.json` — source-part checksums, counts, date coverage and cleaned output checksum.
+- `kalimati_prices_cleaned_kg.csv` — cleaned prices in kg units.
+- `kalimati_prices_excluded_non_kg.csv` — valid records reported in other units.
+- `kalimati_prices_rejected.csv` — rows that failed validation, with reasons.
+- `kalimati_quality_report.json` — detailed counts and source/output checksums.
 
-Raw source files are never modified. Generated files should be reviewed and committed only when the report is checked, data rights permit redistribution, and repository size remains appropriate. If the processed file becomes too large, use Git LFS or an approved dataset release rather than silently omitting the data.
+The raw files are not changed.
+
+## Full archive check
+
+The first full run processed 197,161 source rows:
+
+- 191,297 kg records kept across 128 commodities.
+- 5,864 records in other units kept in the excluded file.
+- No invalid rows or exact duplicates were found.
+- Date coverage: 2013-06-16 to 2021-05-13.
+
+The cleaned CSV checksum is recorded in [kalimati_quality_summary.json](kalimati_quality_summary.json). The full generated CSV and detailed report were saved as a GitHub Actions artifact for review. The source files and cleaning script are committed, so the output can be rebuilt.
+
+These are historical Kalimati wholesale prices. Missing market dates were not filled, and the data is not a live price feed.
