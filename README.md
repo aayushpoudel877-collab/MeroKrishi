@@ -5,8 +5,9 @@ AgroSathi is an individual final-year project that explores crop recommendation 
 ## What is in the repository now
 
 - FastAPI health endpoint.
-- Source-based crop recommendation benchmark CSV.
-- Historical Kalimati wholesale price extract for four commodity grades.
+- Complete 2,200-row crop recommendation benchmark CSV.
+- Complete 197,161-record Kalimati source mirror archive, stored in 20 CSV parts and reconstructible as one CSV.
+- A 10,734-row historical price extract for four commodity grades.
 - Dataset validation and a reproducible Random Forest crop training/evaluation pipeline.
 - Automated backend tests and Ruff checks.
 
@@ -54,12 +55,21 @@ Health check: `GET /api/v1/health`
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
-## Validate datasets and train the crop model
+## Rebuild and validate data
 
 Run from `backend/`:
 
 ```bash
+python -m scripts.merge_kalimati_parts
 python -m app.ml.datasets
+python -m pytest -q
+```
+
+## Train the crop model
+
+From `backend/`:
+
+```bash
 python -m scripts.train_crop_model
 ```
 

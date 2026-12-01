@@ -27,7 +27,19 @@ Observed numeric ranges in this file:
 
 This is a public benchmark dataset, not field-validated Nepal-specific agronomic data. The observed ranges describe this file only; they are not universal crop input limits.
 
-## Kalimati price extract
+## Complete Kalimati source archive
+
+| Check | Result |
+|---|---:|
+| Records in source mirror | 197,161 |
+| Commodity types | 132 |
+| Original columns | 7 |
+| Archive parts | 20 CSV files |
+| Reconstructed date coverage | 2013-06-16 to 2021-05-13 |
+
+The archive is stored as sequential CSV parts to keep each repository file manageable. The reconstruction test verifies that all 197,161 records can be combined in order. The raw archive is preserved; it is not assumed to have consistent units or grades across all commodities.
+
+## Selected Kalimati price extract
 
 | Check | Result |
 |---|---:|
