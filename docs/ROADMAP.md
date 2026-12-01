@@ -1,57 +1,69 @@
 # Roadmap
 
-This is the order I plan to follow. Each phase should be implemented and tested before I call it finished. The project must meet the uploaded BIT FYP guideline; see the [guideline checklist](FYP_GUIDELINE_CHECKLIST.md).
+Work through each phase in order. A phase is complete only when its evidence exists and checks pass. The project must follow the [BIT FYP guideline checklist](FYP_GUIDELINE_CHECKLIST.md).
 
 ## Phase 0 - Project setup
-Set up the repository, backend entry point and test workflow. Keep credentials, local datasets and generated model files out of Git.
 
-**Done when:** the backend can be installed and its health check passes.
+Backend entry point, health endpoint and CI quality workflow.
+
+**Status:** Complete.
 
 ## Phase 1 - Requirements and design
-Record the proposal's scope and FR1-FR10/NFR requirements. Connect requirements to user stories and tests. Agree on API paths, data fields, units and validation. Keep location-based weather lookup optional.
 
-**Done when:** the requirements match the proposal and each Must requirement has a clear way to test it.
+Requirements FR1-FR10 and NFR1-NFR6, user stories, API paths, access roles, data fields, architecture and scope control were reviewed and merged.
+
+**Status:** Documentation baseline complete. Update only when the proposal or supervisor approves a change.
 
 ## Phase 2 - Data
-Get the crop dataset and Kalimati price records. Check their source, license, units and coverage. Write scripts to clean the data and report missing values, duplicates and unusual records.
 
-**Done when:** the source details and data-quality report are available, and the processed data can be recreated.
+Committed source-based CSVs:
+- Crop recommendation benchmark: 2,200 rows, 22 classes.
+- Kalimati historical wholesale prices: 10,734 records, four commodity grades, 2013–2021.
+
+Validation code and a data quality report are included. Verify license terms and benchmark limitations before final submission. Expand the market dataset from its original source when permitted and available.
+
+**Status:** Initial datasets and validation implemented; source-license review and broader data coverage remain.
 
 ## Phase 3 - Crop model
-Train a Random Forest classifier using N, P, K, pH, temperature, humidity and rainfall. Use a stratified 80/20 split and 5-fold cross-validation on the training set. Compare it with a Decision Tree and report accuracy, precision, recall, F1 and the confusion matrix.
 
-**Done when:** training is repeatable and the held-out results and model details are recorded.
+The training code includes a Decision Tree baseline, Random Forest, stratified 80/20 holdout, 5-fold CV on training data, macro precision/recall/F1, accuracy, confusion matrix and top-three class ranking.
+
+**Status:** Pipeline and tests implemented. Run the full default training job, review metrics and document limitations before marking the model evaluated.
 
 ## Phase 4 - Price model
-Build a seven-day forecast for the selected vegetables. Use past prices and calendar features. Keep the test period later than the training period and compare results with a previous-day-price baseline.
 
-**Done when:** the forecast can be reproduced and MAE/RMSE are reported in NPR/kg.
+Train and evaluate a seven-day forecast for selected vegetables using lag and calendar features. Use chronological splits and compare with a previous-observation baseline. Avoid leakage.
+
+**Status:** Not implemented.
 
 ## Phase 5 - Backend and database
-Build the planned API, PostgreSQL storage, login, recommendation history and admin tools. Create the ERD and schema. Validate requests and uploaded CSV files. Keep model retraining separate from activating a new model.
 
-**Done when:** endpoint, database and access-control tests pass.
+Build the API, PostgreSQL schema/migrations, authentication, recommendation history and admin upload/evaluation tools.
+
+**Status:** Health endpoint only; remaining backend modules are pending.
 
 ## Phase 6 - Frontend
-Build the React pages for crop inputs, recommendations, price history and forecasts. Add login, history and English/Nepali labels. Show useful loading, error and empty states.
 
-**Done when:** the main farmer flows work with the API on desktop and mobile-sized screens.
+Build React pages for crop inputs, results, price history/forecast, login, history and admin. Add English/Nepali labels and useful loading/error states.
+
+**Status:** Not implemented.
 
 ## Phase 7 - Integration and deployment
-Connect the frontend, API, PostgreSQL and models. Test normal use, invalid inputs, missing data and access restrictions. Deploy to a cloud service or local server and record the setup.
 
-**Done when:** all Must requirements pass and the deployed system can be set up again from the documented instructions.
+Connect the UI, API, database and models. Test authorization, invalid inputs, missing data and performance. Deploy and document setup.
+
+**Status:** Not implemented.
 
 ## Phase 8 - FYP documentation and final release
-Prepare the SRS, UML/DFD/ERD, model training and evaluation report, test report, user/deployment guide, APA final report and presentation slides. Add screenshots and measured results to the README/report. Follow the chapter structure and formatting in the guideline checklist.
 
-**Done when:** the report and presentation reflect the working system, actual test results and known limitations.
+Prepare SRS, UML/DFD/ERD, model report, test report, user/deployment guide, APA final report and presentation. Use actual measured results and known limitations.
+
+**Status:** Pending.
 
 ## GitHub routine
-- Work on feature branches and merge reviewed changes into main.
-- Aim for at least 3–5 meaningful commits each week, as required by the guideline.
-- Keep commits focused and use clear messages.
-- Invite the supervisor as a collaborator.
-- Don't report a feature as finished before it works.
-- Don't publish model scores until they have been measured.
-- Keep the agreed project scope unless a change is approved.
+
+- Use focused branches and PRs.
+- Keep commits meaningful and reviewable.
+- Invite the supervisor as collaborator.
+- Do not claim a feature, dataset, metric or test is complete without evidence.
+- Keep the approved scope; no mobile app, disease detection, IoT, satellite, marketplace or payment features.
