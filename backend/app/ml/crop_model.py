@@ -83,7 +83,7 @@ def train_crop_model(
     )
     model.fit(x_train, y_train)
     metrics = {
-        "dataset_rows": int(len(data)),
+        "dataset_rows": len(data),
         "class_count": int(y.nunique()),
         "random_state": random_state,
         "test_size": 0.2,
