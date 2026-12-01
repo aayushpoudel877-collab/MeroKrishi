@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 CROP_COLUMNS = [
@@ -25,6 +27,7 @@ PRICE_COLUMNS = [
     "average_npr",
 ]
 NUMERIC_CROP_COLUMNS = CROP_COLUMNS[:-1]
+PRICE_COLUMNS_NUMERIC = ["minimum_npr", "maximum_npr", "average_npr"]
 
 
 def validate_crop_frame(frame: pd.DataFrame) -> pd.DataFrame:
@@ -38,7 +41,7 @@ def validate_crop_frame(frame: pd.DataFrame) -> pd.DataFrame:
 
     if data.isna().any().any():
         raise ValueError("Crop dataset contains missing values")
-    if not data[NUMERIC_CROP_COLUMNS].map(lambda value: pd.notna(value) and abs(value) != float("inf")).all().all():
+    if not np.isfinite(data[NUMERIC_CROP_COLUMNS].to_numpy(dtype=float)).all():
         raise ValueError("Crop dataset contains non-finite numeric values")
     if (data[["N", "P", "K", "rainfall"]] < 0).any().any():
         raise ValueError("Nutrients and rainfall cannot be negative")
@@ -69,7 +72,7 @@ def validate_price_frame(frame: pd.DataFrame) -> pd.DataFrame:
 
     data = frame.loc[:, PRICE_COLUMNS].copy()
     data["date"] = pd.to_datetime(data["date"], errors="raise").dt.normalize()
-    for column in ["minimum_npr", "maximum_npr", "average_npr"]:
+    for column in PRICE_COLUMNS_NUMERIC:
         data[column] = pd.to_numeric(data[column], errors="raise")
 
     if data.isna().any().any():
@@ -78,8 +81,8 @@ def validate_price_frame(frame: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Commodity names cannot be empty")
     if data["unit"].astype(str).str.strip().str.lower().ne("kg").any():
         raise ValueError("This price pipeline currently accepts only records reported per Kg")
-    prices = data[["minimum_npr", "maximum_npr", "average_npr"]]
-    if not prices.map(lambda value: pd.notna(value) and abs(value) != float("inf")).all().all():
+    prices = data[PRICE_COLUMNS_NUMERIC]
+    if not np.isfinite(prices.to_numpy(dtype=float)).all():
         raise ValueError("Price dataset contains non-finite prices")
     if (prices < 0).any().any():
         raise ValueError("Prices cannot be negative")
@@ -124,6 +127,4 @@ def dataset_report() -> dict[str, object]:
 
 
 if __name__ == "__main__":
-    import json
-
     print(json.dumps(dataset_report(), indent=2, ensure_ascii=False))
