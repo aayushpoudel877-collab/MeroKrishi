@@ -11,16 +11,22 @@ OUTPUT_PATH = ROOT / "data/raw/kalimati_tarkari_full_2013_2021.csv"
 EXPECTED_ROWS = 197_161
 
 
-def main() -> None:
-    part_paths = sorted(PARTS_DIR.glob("part_*.csv"))
+def rebuild_source_csv(
+    parts_dir: str | Path,
+    output_path: str | Path,
+    expected_rows: int = EXPECTED_ROWS,
+) -> int:
+    source_dir = Path(parts_dir)
+    destination = Path(output_path)
+    part_paths = sorted(source_dir.glob("part_*.csv"))
     if len(part_paths) != 20:
         raise ValueError(f"Expected 20 source parts, found {len(part_paths)}")
 
     expected_header = None
     row_count = 0
-    with OUTPUT_PATH.open("w", encoding="utf-8", newline="") as output_file:
+    with destination.open("w", encoding="utf-8", newline="") as output_file:
         writer = csv.writer(output_file)
-        for part_number, part_path in enumerate(part_paths):
+        for part_path in part_paths:
             with part_path.open(encoding="utf-8", newline="") as input_file:
                 reader = csv.reader(input_file)
                 header = next(reader, None)
@@ -39,11 +45,15 @@ def main() -> None:
                     writer.writerow(row)
                     row_count += 1
 
-    if row_count != EXPECTED_ROWS:
-        OUTPUT_PATH.unlink(missing_ok=True)
-        raise ValueError(f"Expected {EXPECTED_ROWS} records, reconstructed {row_count}")
+    if row_count != expected_rows:
+        destination.unlink(missing_ok=True)
+        raise ValueError(f"Expected {expected_rows} records, reconstructed {row_count}")
+    return row_count
 
-    print(f"Rebuilt {row_count:,} records at {OUTPUT_PATH.relative_to(ROOT)}")
+
+def main() -> None:
+    count = rebuild_source_csv(PARTS_DIR, OUTPUT_PATH)
+    print(f"Rebuilt {count:,} records at {OUTPUT_PATH.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
