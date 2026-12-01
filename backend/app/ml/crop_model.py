@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,11 @@ def train_crop_model(
     n_estimators: int = 200,
     cv_folds: int = 5,
 ) -> TrainingResult:
+    if cv_folds < 2:
+        raise ValueError("cv_folds must be at least 2")
+    if data["label"].value_counts().min() < cv_folds:
+        raise ValueError("Each class must have at least cv_folds records")
+
     x = data.loc[:, FEATURES]
     y = data["label"]
     x_train, x_test, y_train, y_test = train_test_split(
@@ -73,7 +79,7 @@ def train_crop_model(
         y_train,
         cv=cv_folds,
         scoring="f1_macro",
-        n_jobs=-1,
+        n_jobs=1,
     )
     model.fit(x_train, y_train)
     metrics = {
@@ -107,11 +113,5 @@ def save_training_result(result: TrainingResult, output_dir: str | Path) -> None
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     joblib.dump(result.model, destination / "crop_recommendation.joblib")
-    import json
-
     with (destination / "crop_metrics.json").open("w", encoding="utf-8") as file:
         json.dump(result.metrics, file, indent=2, ensure_ascii=False)
-
-
-def metrics_as_dict(result: TrainingResult) -> dict[str, Any]:
-    return asdict(result) if hasattr(result, "__dataclass_fields__") else result.metrics
