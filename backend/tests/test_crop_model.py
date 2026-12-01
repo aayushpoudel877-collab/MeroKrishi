@@ -1,7 +1,7 @@
-from pathlib import Path
-
 from app.ml.crop_model import rank_crops, train_crop_model
 from app.ml.datasets import load_crop_dataset
+
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
