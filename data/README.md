@@ -7,10 +7,9 @@ The raw files below are included for reproducible development and evaluation. So
 - File: `raw/crop_recommendation.csv`
 - Original dataset listing: [Kaggle Crop Recommendation Dataset by Varshita Nalluri](https://www.kaggle.com/datasets/varshitanalluri/crop-recommendation-dataset)
 - Downloaded copy: [PAIshanMadusha/crop-recommendation-model](https://github.com/PAIshanMadusha/crop-recommendation-model/blob/main/dataset/Crop_recommendation.csv)
-- SHA-256 of downloaded copy: `24a8cf484bace37f4f628ed1b627d28f9e00aa21` (Git blob SHA-1, not a cryptographic file checksum)
 - Records: 2,200; features: N, P, K, temperature, humidity, ph, rainfall; target: label; 22 crop classes.
-- The public benchmark is commonly used for crop recommendation research. It is **not verified farm-level measurements from Nepal**, and it should not be described as locally validated advice. Its class balance and data generation/collection method need to be discussed in the FYP report.
-- Dataset listing is reported as MIT licensed in third-party catalogues; confirm the Kaggle dataset's current license and include required attribution before final submission.
+- The public benchmark is commonly used for crop recommendation research. It is **not verified farm-level measurements from Nepal**, and it should not be described as locally validated advice. Its class balance and data collection/generation method need to be discussed in the FYP report.
+- The dataset listing is reported as MIT licensed in third-party catalogues. Confirm the Kaggle dataset's current license and include required attribution before final submission.
 
 ## Kalimati wholesale prices
 
@@ -30,6 +29,7 @@ Run from `backend/`:
 
 ```bash
 python -m app.ml.datasets
+python -m pytest -q
 ```
 
 The validation report prints row counts, class counts, price date range and commodity counts. It does not train a model or claim model performance.
