@@ -2,7 +2,7 @@ name: Backend quality
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**"]
+    branches: [main, "feature/**", "fix/**", "data/**", "docs/**"]
   pull_request:
     branches: [main]
 
@@ -27,3 +27,13 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
         working-directory: backend
+      - name: Prepare Kalimati data
+        run: python -m scripts.prepare_kalimati_dataset
+        working-directory: backend
+      - name: Save prepared data and quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalimati-prepared-data
+          path: data/processed/
+          if-no-files-found: error
+          retention-days: 30

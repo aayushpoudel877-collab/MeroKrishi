@@ -35,6 +35,20 @@ The project includes complete source data for the first research phase, plus a n
 
 The Open Data Nepal portal displays a general CC BY 4.0 notice. Confirm the specific dataset's license and attribution requirements before redistribution outside this project; the portal's general notice may not override a dataset-specific license.
 
+## Resource catalog and reproducible cleaning
+
+- [Resource catalog](RESOURCE_CATALOG.md): Nepal soil/crop APIs, market data, weather and licensing notes.
+- [Data and model preparation plan](../docs/ML_DATA_AND_TRAINING_PLAN.md): candidate algorithms, validation, leakage prevention and next steps.
+- [Processed data folder](processed/README.md): generated outputs and integrity report.
+
+Run from `backend/` to prepare a cleaned kg-only Kalimati series while preserving raw parts:
+
+```bash
+python -m scripts.prepare_kalimati_dataset
+```
+
+The script writes cleaned, excluded-non-kg and rejected-row CSVs plus source/output SHA-256 metadata. Review its report before using the output for modelling.
+
 ## Reproduce and validate
 
 From `backend/`:

@@ -87,6 +87,9 @@ python -m pytest -q
 ## Data and project documents
 
 - [Dataset provenance and limitations](data/README.md)
+- [Data sources and access notes](data/RESOURCE_CATALOG.md)
+- [Data and model preparation notes](docs/ML_DATA_AND_TRAINING_PLAN.md)
+- [Contribution guide](CONTRIBUTING.md)
 - [Data quality report](backend/reports/data_quality_report.md)
 - [Roadmap](docs/ROADMAP.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)

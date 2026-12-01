@@ -22,7 +22,7 @@ Committed source-based CSVs:
 
 Validation code and a data quality report are included. Verify license terms and benchmark limitations before final submission. Expand the market dataset from its original source when permitted and available.
 
-**Status:** Initial datasets and validation implemented; source-license review and broader data coverage remain.
+**Status:** Existing source data retained; a reproducible Kalimati cleaning/quarantine pipeline and source/rights catalog are added on the data-preparation branch. Run and review its generated quality report before treating the processed file as validated. Source-license review and broader/current data coverage remain.
 
 ## Phase 3 - Crop model
 
