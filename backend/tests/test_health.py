@@ -62,7 +62,7 @@ def test_cors_rejects_methods_not_used_by_current_api() -> None:
 
 def test_cors_origins_can_be_configured(monkeypatch) -> None:
     monkeypatch.setenv(
-        "AGROSATHI_CORS_ORIGINS",
+        "MEROKRISHI_CORS_ORIGINS",
         " https://example.com/,https://app.example.com,https://example.com/ ,* ",
     )
 
@@ -73,13 +73,12 @@ def test_cors_origins_can_be_configured(monkeypatch) -> None:
 
 
 def test_empty_cors_configuration_disables_cross_origin_access(monkeypatch) -> None:
-    monkeypatch.setenv("AGROSATHI_CORS_ORIGINS", " , ")
+    monkeypatch.setenv("MEROKRISHI_CORS_ORIGINS", " , ")
 
     assert get_allowed_origins() == []
 
 
-def test_new_merokrishi_cors_setting_takes_precedence(monkeypatch) -> None:
-    monkeypatch.setenv("AGROSATHI_CORS_ORIGINS", "https://legacy.example")
-    monkeypatch.setenv("MEROKRISHI_CORS_ORIGINS", "https://new.example")
+def test_merokrishi_cors_setting_is_used(monkeypatch) -> None:
+    monkeypatch.setenv("MEROKRISHI_CORS_ORIGINS", "https://app.example")
 
-    assert get_allowed_origins() == ["https://new.example"]
+    assert get_allowed_origins() == ["https://app.example"]
