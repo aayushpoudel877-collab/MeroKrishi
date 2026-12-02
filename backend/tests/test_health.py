@@ -11,7 +11,7 @@ def test_health_endpoint_returns_service_status() -> None:
     assert response.status_code == 200
     assert response.json() == {
         "status": "ok",
-        "service": "agrosathi-api",
+        "service": "merokrishi-api",
         "version": "0.1.0",
     }
 
@@ -76,3 +76,10 @@ def test_empty_cors_configuration_disables_cross_origin_access(monkeypatch) -> N
     monkeypatch.setenv("AGROSATHI_CORS_ORIGINS", " , ")
 
     assert get_allowed_origins() == []
+
+
+def test_new_merokrishi_cors_setting_takes_precedence(monkeypatch) -> None:
+    monkeypatch.setenv("AGROSATHI_CORS_ORIGINS", "https://legacy.example")
+    monkeypatch.setenv("MEROKRISHI_CORS_ORIGINS", "https://new.example")
+
+    assert get_allowed_origins() == ["https://new.example"]
