@@ -9,15 +9,15 @@ from fastapi.middleware.cors import CORSMiddleware
 def get_allowed_origins() -> list[str]:
     """Read explicit frontend origins from the environment."""
     configured_origins = os.getenv(
-        "AGROSATHI_CORS_ORIGINS",
-        "http://localhost:5173",
+        "MEROKRISHI_CORS_ORIGINS",
+        os.getenv("AGROSATHI_CORS_ORIGINS", "http://localhost:5173"),
     )
     origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",")]
     return list(dict.fromkeys(origin for origin in origins if origin and origin != "*"))
 
 
 app = FastAPI(
-    title="AgroSathi API",
+    title="MeroKrishi API",
     description="Crop recommendation and vegetable price forecasting for Nepali farmers.",
     version="0.1.0",
     openapi_url="/api/v1/openapi.json",
@@ -37,4 +37,4 @@ app.add_middleware(
 @app.get("/api/v1/health", tags=["system"])
 def health_check() -> dict[str, str]:
     """Return a lightweight liveness response."""
-    return {"status": "ok", "service": "agrosathi-api", "version": app.version}
+    return {"status": "ok", "service": "merokrishi-api", "version": app.version}
