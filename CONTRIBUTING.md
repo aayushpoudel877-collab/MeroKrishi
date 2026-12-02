@@ -1,6 +1,6 @@
 # Contributing
 
-AgroSathi is a final-year project. Keep changes easy to read and explain.
+MeroKrishi is a final-year project. Keep changes easy to read and explain.
 
 ## Code
 
