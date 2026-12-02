@@ -10,7 +10,7 @@ def get_allowed_origins() -> list[str]:
     """Read explicit frontend origins from the environment."""
     configured_origins = os.getenv(
         "MEROKRISHI_CORS_ORIGINS",
-        os.getenv("AGROSATHI_CORS_ORIGINS", "http://localhost:5173"),
+        "http://localhost:5173",
     )
     origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",")]
     return list(dict.fromkeys(origin for origin in origins if origin and origin != "*"))
