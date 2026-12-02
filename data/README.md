@@ -35,6 +35,17 @@ The project includes complete source data for the first research phase, plus a n
 
 The Open Data Nepal portal displays a general CC BY 4.0 notice. Confirm the specific dataset's license and attribution requirements before redistribution outside this project; the portal's general notice may not override a dataset-specific license.
 
+## Recent Nepal crop statistics (through FY 2024/25)
+
+- File: `raw/nepal_agriculture_yearbook_observations_2023_2025.csv`
+- Contents: 5,860 long-format observations from MoALD agricultural yearbook tables; fiscal-year series range from 2010/11 through 2024/25, including 2023/24 and 2024/25.
+- Columns preserve source table and PDF page, source edition, fiscal year (BS and AD), administrative level, province/district labels, crop, indicator, value, unit and `qa_note`.
+- Official source books: [2080/81 (2023/24)](https://moald.gov.np/content/307/statistics-information-on-nepalese-agriculture-2080-81/) and [2081/82 (2024/25)](https://moald.gov.np/content/500/statistics-information-on-nepalese-agriculture-2081-82/).
+- This is a third-party extract from [Nepal Open Farm Data](https://github.com/ashiskharel/nepal-open-farm-data/tree/82f077ae5fb3a6dcf9edf4b3d75b674815db4763), not a ministry-issued CSV. Upstream declares CC BY 4.0. See [attribution and provenance](raw/NEPAL_AGRICULTURE_YEARBOOK_ATTRIBUTION.md).
+- Use for district/province/national crop area and production context. It is **not** plot-level soil/weather data and must not be treated as a direct label for the existing crop recommendation model. Review non-empty `qa_note` values against the PDF before relying on a row.
+
+**Price-data status:** the existing selected daily Kalimati price file still ends on 2021-05-13. Research identified a public daily archive extending to September 2023 and official 2080/81 (2023/24) annual market-book monthly price tables, but those are a different data format and must be sourced, rights-checked and audited separately. Do not claim the daily price dataset now covers 2024/25.
+
 ## Resource catalog and reproducible cleaning
 
 - [Resource catalog](RESOURCE_CATALOG.md): Nepal soil/crop APIs, market data, weather and licensing notes.
