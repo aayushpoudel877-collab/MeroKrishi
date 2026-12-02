@@ -1,6 +1,6 @@
 # Architecture
 
-AgroSathi will be a web app with a React frontend, FastAPI backend and PostgreSQL database.
+MeroKrishi will be a web app with a React frontend, FastAPI backend and PostgreSQL database.
 
 ## Main parts
 

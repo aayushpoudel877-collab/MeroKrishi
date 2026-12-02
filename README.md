@@ -1,6 +1,8 @@
-# AgroSathi
+# MeroKrishi
 
-AgroSathi is an individual final-year project that explores crop recommendation and vegetable wholesale price trends for Nepali farmers.
+**Project title:** MeroKrishi: A Web-Based Crop Recommendation and Vegetable Price Forecasting System for Nepali Farmers Using Machine Learning.
+
+MeroKrishi is an individual final-year project designed to help Nepali farmers explore suitable crops and understand vegetable wholesale price trends.
 
 ## What is in the repository now
 
@@ -87,6 +89,9 @@ python -m pytest -q
 ## Data and project documents
 
 - [Dataset provenance and limitations](data/README.md)
+- [Data sources and access notes](data/RESOURCE_CATALOG.md)
+- [Data and model preparation notes](docs/ML_DATA_AND_TRAINING_PLAN.md)
+- [Contribution guide](CONTRIBUTING.md)
 - [Data quality report](backend/reports/data_quality_report.md)
 - [Roadmap](docs/ROADMAP.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
