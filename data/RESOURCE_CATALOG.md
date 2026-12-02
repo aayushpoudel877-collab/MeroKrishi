@@ -1,8 +1,8 @@
-# AgroSathi data resource catalog
+# MeroKrishi data resource catalog
 
 Last reviewed: 2026-12-01
 
-This is the acquisition and rights register for the existing AgroSathi project. It distinguishes source data, derived data and research-only resources. Do not commit a download until its source, license/terms, date range, checksum and transformation are recorded.
+This is the acquisition and rights register for the existing MeroKrishi project. It distinguishes source data, derived data and research-only resources. Do not commit a download until its source, license/terms, date range, checksum and transformation are recorded.
 
 ## Already committed in this repository
 
