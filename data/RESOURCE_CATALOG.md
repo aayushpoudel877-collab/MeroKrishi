@@ -12,6 +12,17 @@ This is the acquisition and rights register for the existing MeroKrishi project.
 | Kalimati market source mirror | `data/raw/kalimati_source_parts/part_01.csv` … `part_20.csv` | 197,161 records; 132 commodities; 2013–2021 mirror | Historical wholesale price research | Mirror ends 2021-05-13; retain unchanged. |
 | Selected price extract | `data/raw/kalimati_prices_selected_2013_2021.csv` | 10,734 records; four grades | Existing validation and baseline | Not all commodities, not retail, not current prices. |
 
+## Recently added: Nepal agriculture yearbook observations (2023/24–2024/25)
+
+| Resource | Repository location | Coverage | Intended use | Caveat |
+|---|---|---|---|---|
+| Nepal MoALD yearbook crop observations | `data/raw/nepal_agriculture_yearbook_observations_2023_2025.csv` | 5,860 long-format observations across fiscal years 2010/11–2024/25; includes 2023/24 and 2024/25 | Nepal-specific crop area, production and yield context; district/province/national reference | Annual administrative statistics, not plot-level soil/weather records and not direct training labels for the existing crop recommendation benchmark. Check `qa_note` before using a value. |
+
+- Official publications: [MoALD 2080/81 yearbook (2023/24)](https://moald.gov.np/content/307/statistics-information-on-nepalese-agriculture-2080-81/) and [MoALD 2081/82 yearbook (2024/25)](https://moald.gov.np/content/500/statistics-information-on-nepalese-agriculture-2081-82/).
+- Compilation source: [Nepal Open Farm Data — observations.csv](https://github.com/ashiskharel/nepal-open-farm-data/blob/82f077ae5fb3a6dcf9edf4b3d75b674815db4763/data/observations.csv). The source compilation declares CC BY 4.0; attribution is included in `data/raw/NEPAL_AGRICULTURE_YEARBOOK_ATTRIBUTION.md`.
+- The CSV preserves source table, PDF page, edition, fiscal year, administrative level, crop, indicator, value, unit and quality note. Blank cells were not converted to zero.
+- This updates the crop-statistics section through FY 2024/25. It does **not** extend daily Kalimati price history beyond 2021. The public daily Kalimati archive identified in research ends in September 2023; it requires a separate source/license and schema audit before merging.
+
 ## High-value Nepal resources
 
 ### 1. NARC / Krishi Prabidhi digital soil map and APIs
