@@ -64,7 +64,9 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).\n\nAuthentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).
+Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).
+
+Authentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
