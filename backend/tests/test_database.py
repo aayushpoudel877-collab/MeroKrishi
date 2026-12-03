@@ -145,3 +145,22 @@ def test_database_dependency_yields_and_closes_session(monkeypatch):
     with pytest.raises(StopIteration):
         next(generator)
     assert fake_session.closed is True
+
+    
+def test_average_price_outside_minimum_maximum_is_rejected(db_session):
+    invalid_record = PriceRecord(
+        commodity="Tomato",
+        grade="Big",
+        market="Kalimati",
+        observed_on=date(2024, 1, 1),
+        minimum_price=Decimal("40"),
+        maximum_price=Decimal("60"),
+        average_price=Decimal("70"),
+        source_name="Test source",
+    )
+    db_session.add(invalid_record)
+
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+    db_session.rollback()
