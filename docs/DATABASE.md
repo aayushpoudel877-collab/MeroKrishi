@@ -49,7 +49,7 @@ The first migration is 0001_initial_schema. Migrations are the source of truth f
 
 ## Verification
 
-Database tests use isolated in-memory SQLite for fast schema/constraint checks. The migration test applies the actual Alembic migration to a temporary SQLite database. CI therefore verifies schema creation and migration mechanics without needing a running PostgreSQL service. PostgreSQL-specific integration verification is still required before production deployment.
+Database unit tests use isolated in-memory SQLite for fast schema/constraint checks, and a migration test applies the Alembic revision to a temporary SQLite database. CI also starts a real PostgreSQL 16 service, applies the migration to PostgreSQL and runs a connection/schema integration test. A managed production environment still requires its own credential, backup, access-control and recovery checks.
 
 ## Next database work
 
