@@ -8,7 +8,14 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
-from app.db.models import CropRecommendation, ForecastPoint, ForecastRun, ModelVersion, PriceRecord, User
+from app.db.models import (
+    CropRecommendation,
+    ForecastPoint,
+    ForecastRun,
+    ModelVersion,
+    PriceRecord,
+    User,
+)
 from app.db.session import get_db
 
 
@@ -87,8 +94,8 @@ def test_price_observation_is_saved_with_decimal_precision(db_session):
 def test_duplicate_price_observation_is_rejected(db_session):
     values = {
         "commodity": "Tomato", "grade": "Big", "market": "Kalimati",
-        "observed_on": date(2024, 1, 1), "minimum_price": Decimal("40"),
-        "maximum_price": Decimal("60"), "average_price": Decimal("50"),
+        "observed_on": date(2024, 1, 1), "minimum_price": Decimal(40),
+        "maximum_price": Decimal(60), "average_price": Decimal(50),
         "source_name": "Test source",
     }
     db_session.add(PriceRecord(**values))
@@ -103,7 +110,7 @@ def test_forecast_point_requires_existing_forecast_run(db_session):
     db_session.add(
         ForecastPoint(
             forecast_run_id=999, forecast_date=date(2024, 1, 2),
-            predicted_price=Decimal("50"),
+            predicted_price=Decimal(50),
         )
     )
     with pytest.raises(IntegrityError):
@@ -153,9 +160,9 @@ def test_average_price_outside_minimum_maximum_is_rejected(db_session):
         grade="Big",
         market="Kalimati",
         observed_on=date(2024, 1, 1),
-        minimum_price=Decimal("40"),
-        maximum_price=Decimal("60"),
-        average_price=Decimal("70"),
+        minimum_price=Decimal(40),
+        maximum_price=Decimal(60),
+        average_price=Decimal(70),
         source_name="Test source",
     )
     db_session.add(invalid_record)
