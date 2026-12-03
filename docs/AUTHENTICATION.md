@@ -46,7 +46,7 @@ Tokens are signed using HS256 and expire after 30 minutes by default. The API ch
 
 Set these variables in the deployment environment:
 
-- `MEROKRISHI_JWT_SECRET`: random secret of at least 32 bytes. The checked-in fallback is only for local development; replace it before deployment.
+- `MEROKRISHI_JWT_SECRET`: random secret of at least 32 bytes. Authentication fails closed if this variable is missing or too short. Copy the root `.env.example` to `.env` for local development; python-dotenv loads that file. Never reuse the example value in a deployment.
 - `MEROKRISHI_ACCESS_TOKEN_MINUTES`: token lifetime from 1 to 1440 minutes (default 30).
 - `MEROKRISHI_CORS_ORIGINS`: comma-separated exact frontend origins.
 
