@@ -153,8 +153,8 @@ def train_price_model(
     )
     serving_model.fit(x, y)
     metrics = {
-        "observations": int(len(series)),
-        "supervised_rows": int(len(supervised)),
+        "observations": len(series),
+        "supervised_rows": len(supervised),
         "feature_columns": FEATURE_COLUMNS,
         "random_state": random_state,
         "n_estimators": n_estimators,
