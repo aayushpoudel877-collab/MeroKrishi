@@ -6,7 +6,7 @@ MeroKrishi is an individual final-year project designed to help Nepali farmers e
 
 ## What is in the repository now
 
-- FastAPI health endpoint.
+- FastAPI health endpoint and farmer authentication API (registration, login, profile and role-protected admin check).
 - Complete 2,200-row crop recommendation benchmark CSV.
 - Complete 197,161-record Kalimati source mirror archive, stored in 20 CSV parts and reconstructible as one CSV.
 - A 10,734-row historical price extract for four commodity grades.
@@ -23,7 +23,7 @@ The crop benchmark is not verified Nepal-specific field data. Kalimati prices ar
 - Seven-day vegetable price forecasting.
 - Farmer accounts/history, English/Nepali interface and admin data/model tools.
 
-The price forecasting model, PostgreSQL integration, authentication, frontend and deployment are not implemented yet. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
+The price forecasting model and PostgreSQL integration are implemented. Authentication APIs are now in place; email ownership verification, password reset, prediction endpoints, frontend and deployment remain pending. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
 
 ## Technology
 
@@ -65,6 +65,8 @@ uvicorn app.main:app --reload
 ```
 
 Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).
+
+Authentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
