@@ -104,6 +104,10 @@ class PriceRecord(Base):
         CheckConstraint("minimum_price >= 0", name="ck_price_records_minimum_nonnegative"),
         CheckConstraint("maximum_price >= minimum_price", name="ck_price_records_range"),
         CheckConstraint("average_price >= 0", name="ck_price_records_average_nonnegative"),
+        CheckConstraint(
+            "average_price BETWEEN minimum_price AND maximum_price",
+            name="ck_price_records_average_within_range",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
