@@ -41,7 +41,7 @@ def auth_client(monkeypatch) -> Generator[tuple[TestClient, Session], None, None
         engine.dispose()
 
 
-def register_user(client: TestClient, email: str = "farmer@example.test") -> dict:
+def register_user(client: TestClient, email: str = "farmer@example.com") -> dict:
     response = client.post(
         "/api/v1/auth/register",
         json={
@@ -54,7 +54,7 @@ def register_user(client: TestClient, email: str = "farmer@example.test") -> dic
     return response.json()
 
 
-def login_user(client: TestClient, email: str = "farmer@example.test") -> str:
+def login_user(client: TestClient, email: str = "farmer@example.com") -> str:
     response = client.post(
         "/api/v1/auth/login",
         json={"email": email, "password": "a-secure-test-password"},
@@ -79,7 +79,7 @@ def test_registration_creates_farmer_and_never_returns_password_hash(auth_client
     user = register_user(client)
 
     assert user["full_name"] == "Test Farmer"
-    assert user["email"] == "farmer@example.test"
+    assert user["email"] == "farmer@example.com"
     assert user["role"] == "farmer"
     assert "password" not in user
     assert "password_hash" not in user
@@ -91,7 +91,7 @@ def test_public_registration_cannot_assign_admin_role(auth_client) -> None:
         "/api/v1/auth/register",
         json={
             "full_name": "Test Farmer",
-            "email": "role@example.test",
+            "email": "role@example.com",
             "password": "a-secure-test-password",
             "role": "admin",
         },
@@ -109,7 +109,7 @@ def test_registration_normalizes_email_and_rejects_duplicates(auth_client) -> No
         "/api/v1/auth/register",
         json={
             "full_name": "Another Farmer",
-            "email": "FARMER@example.test",
+            "email": "FARMER@example.com",
             "password": "another-secure-password",
         },
     )
@@ -123,7 +123,7 @@ def test_registration_rejects_short_password(auth_client) -> None:
         "/api/v1/auth/register",
         json={
             "full_name": "Test Farmer",
-            "email": "short@example.test",
+            "email": "short@example.com",
             "password": "short",
         },
     )
@@ -137,7 +137,7 @@ def test_login_returns_signed_expiring_bearer_token(auth_client) -> None:
 
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "FARMER@example.test", "password": "a-secure-test-password"},
+        json={"email": "FARMER@example.com", "password": "a-secure-test-password"},
     )
 
     assert response.status_code == 200
@@ -153,7 +153,7 @@ def test_login_rejects_wrong_password_without_disclosing_account_state(auth_clie
 
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "farmer@example.test", "password": "wrong-password"},
+        json={"email": "farmer@example.com", "password": "wrong-password"},
     )
 
     assert response.status_code == 401
@@ -164,7 +164,7 @@ def test_login_rejects_unknown_account_with_same_generic_error(auth_client) -> N
     client, _session = auth_client
     response = client.post(
         "/api/v1/auth/login",
-        json={"email": "unknown@example.test", "password": "wrong-password"},
+        json={"email": "unknown@example.com", "password": "wrong-password"},
     )
 
     assert response.status_code == 401
@@ -193,7 +193,7 @@ def test_current_user_endpoint_returns_only_safe_profile_fields(auth_client) -> 
     )
 
     assert response.status_code == 200
-    assert response.json()["email"] == "farmer@example.test"
+    assert response.json()["email"] == "farmer@example.com"
     assert "password_hash" not in response.json()
 
 
@@ -201,13 +201,13 @@ def test_inactive_account_cannot_login_or_use_existing_token(auth_client) -> Non
     client, session = auth_client
     register_user(client)
     token = login_user(client)
-    user = session.query(User).filter_by(email="farmer@example.test").one()
+    user = session.query(User).filter_by(email="farmer@example.com").one()
     user.is_active = False
     session.commit()
 
     login_response = client.post(
         "/api/v1/auth/login",
-        json={"email": "farmer@example.test", "password": "a-secure-test-password"},
+        json={"email": "farmer@example.com", "password": "a-secure-test-password"},
     )
     profile_response = client.get(
         "/api/v1/auth/me",
@@ -234,7 +234,7 @@ def test_farmer_is_forbidden_from_administrator_route(auth_client) -> None:
 def test_administrator_can_access_administrator_route(auth_client) -> None:
     client, session = auth_client
     register_user(client)
-    user = session.query(User).filter_by(email="farmer@example.test").one()
+    user = session.query(User).filter_by(email="farmer@example.com").one()
     user.role = "admin"
     session.commit()
     token = login_user(client)
