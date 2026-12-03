@@ -32,6 +32,16 @@ The price forecasting model, PostgreSQL integration, authentication, frontend an
 - Database: PostgreSQL
 - ML: scikit-learn
 
+## Start the local PostgreSQL database
+
+Copy `.env.example` to `.env`, then start the local database from the repository root:
+
+```bash
+docker compose up -d postgres
+```
+
+Wait for the PostgreSQL health check to pass. The example credentials are for local development only.
+
 ## Run the backend
 
 From the repository root:
@@ -50,10 +60,11 @@ Install dependencies and run the API:
 
 ```bash
 pip install -r requirements-dev.txt
+alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Health check: `GET /api/v1/health`
+Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
