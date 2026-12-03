@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser
 from app.core.security import create_access_token, hash_password, verify_password
@@ -13,6 +14,7 @@ from app.db.session import get_db
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
+DatabaseSession = Annotated[Session, Depends(get_db)]
 
 
 @router.post(
@@ -20,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def register(payload: RegisterRequest, db: Annotated[object, Depends(get_db)]) -> User:
+def register(payload: RegisterRequest, db: DatabaseSession) -> User:
     """Create a farmer account; public requests cannot assign administrator roles."""
     normalized_email = str(payload.email).strip().lower()
     existing_user = db.scalar(select(User).where(func.lower(User.email) == normalized_email))
@@ -50,7 +52,7 @@ def register(payload: RegisterRequest, db: Annotated[object, Depends(get_db)]) -
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Annotated[object, Depends(get_db)]) -> TokenResponse:
+def login(payload: LoginRequest, db: DatabaseSession) -> TokenResponse:
     """Authenticate an active account and return a short-lived bearer token."""
     normalized_email = str(payload.email).strip().lower()
     user = db.scalar(select(User).where(func.lower(User.email) == normalized_email))
