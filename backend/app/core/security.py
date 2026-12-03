@@ -4,7 +4,10 @@ import os
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from dotenv import load_dotenv
 from pwdlib import PasswordHash
+
+load_dotenv()
 
 password_hasher = PasswordHash.recommended()
 JWT_ALGORITHM = "HS256"
@@ -15,7 +18,9 @@ _DEVELOPMENT_SECRET = "local-development-secret-change-before-deployment"
 
 def get_jwt_secret() -> str:
     """Return the configured signing secret, with a local-only fallback."""
-    secret = os.getenv("MEROKRISHI_JWT_SECRET", _DEVELOPMENT_SECRET)
+    secret = os.getenv("MEROKRISHI_JWT_SECRET")
+    if not secret:
+        raise RuntimeError("MEROKRISHI_JWT_SECRET must be configured before starting authentication")
     if len(secret.encode("utf-8")) < 32:
         raise RuntimeError("MEROKRISHI_JWT_SECRET must contain at least 32 bytes")
     return secret
