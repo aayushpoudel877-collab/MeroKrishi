@@ -14,21 +14,21 @@ This plan separates implemented code from work that still needs evaluation.
 - Metrics: accuracy, macro precision, macro recall, macro F1 and confusion matrix.
 - Output: up to three ranked crop classes.
 
-Implemented in `backend/app/ml/crop_model.py`. The training script saves the model and metrics locally. Do not call class probability a calibrated confidence score unless calibration is separately tested. The benchmark is not local field validation.
+Implemented in `backend/app/ml/crop_model.py`. The training script saves the model and metrics locally. Do not call class probability a calibrated confidence score unless calibration is separately tested. The benchmark is not local field validation. The supplementary Nepal agriculture yearbook observations through FY 2024/25 provide national/provincial/district context; they are not plot-level labels for this classifier.
 
 ## Price forecasting
 
 - Source: selected historical Kalimati wholesale records in NPR per Kg.
 - Target: average wholesale price for the selected commodity grade.
-- Planned model: Random Forest Regressor.
-- Features: prior observed prices, lag values, shifted rolling statistics and calendar features.
-- Evaluation: chronological train/validation/test periods.
+- Model: Random Forest Regressor.
+- Features: 1/2/3/7/14-observation lags, shifted rolling means, calendar features and days since the previous market observation.
+- Evaluation: chronological 70/15/15 train/validation/test split.
 - Baseline: previous observed price.
 - Metrics: MAE and RMSE in NPR/kg.
-- Forecast horizon: seven days.
+- Forecast horizon: up to seven consecutive calendar days, generated recursively.
 
-Not implemented yet. The price series contains market-date gaps; do not forward-fill missing observations without a justified rule. At every evaluation/forecast point, features must use only information available before that point.
+Implemented in `backend/app/ml/price_model.py` with tests and the `python -m scripts.train_price_models` command. Features are built only from records before the target date. No historical missing market dates are forward-filled. Test metrics are one-step-ahead chronological backtest results; they must not be represented as seven-day backtest accuracy. The source price history ends on 2021-05-13, so forecasts are historical-data demonstrations, not current market guidance. Compare the model with the previous-observation baseline before making any performance claim.
 
 ## Reproducibility
 
-For every full training run, record the dataset path/version, source and license, data checksum, feature order, split, random seed, library versions, settings and metrics. Keep generated models and reports in local artifacts until reviewed.
+For every full training run, record the dataset path/version, source and license, data checksum, feature order, split, random seed, library versions, settings and metrics. Keep generated models and reports in local artifacts until reviewed. Do not promote a candidate model automatically.
