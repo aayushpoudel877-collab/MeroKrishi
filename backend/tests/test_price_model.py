@@ -1,0 +1,65 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.ml.datasets import load_price_dataset, prepare_price_series
+from app.ml.price_model import (
+    FEATURE_COLUMNS,
+    build_price_features,
+    forecast_price,
+    train_price_model,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _sample_series(rows: int = 140) -> pd.DataFrame:
+    dates = pd.date_range("2022-01-01", periods=rows, freq="D")
+    values = 40 + np.arange(rows) * 0.08 + np.sin(np.arange(rows) / 5) * 3
+    return pd.DataFrame({"date": dates, "price_npr_per_kg": values})
+
+
+def test_feature_builder_uses_prior_observations_only() -> None:
+    series = _sample_series(40)
+    features = build_price_features(series)
+
+    assert list(features.loc[:, FEATURE_COLUMNS].columns) == FEATURE_COLUMNS
+    assert features.iloc[0]["lag_1"] == pytest.approx(series.iloc[13]["price_npr_per_kg"])
+    assert features.iloc[0]["target_price"] == pytest.approx(series.iloc[14]["price_npr_per_kg"])
+    assert features.iloc[0]["rolling_mean_3"] == pytest.approx(
+        series.iloc[11:14]["price_npr_per_kg"].mean()
+    )
+
+
+def test_price_model_trains_and_forecasts_seven_future_days() -> None:
+    series = _sample_series()
+    result = train_price_model(series, n_estimators=20)
+    forecast = forecast_price(result.model, series, horizon=7)
+
+    assert len(forecast) == 7
+    assert forecast[0]["date"] == (series.iloc[-1]["date"] + pd.Timedelta(days=1)).date().isoformat()
+    assert forecast[-1]["forecast_horizon_days"] == 7
+    assert all(item["predicted_price_npr_per_kg"] >= 0 for item in forecast)
+    assert result.metrics["test"]["mae_npr_per_kg"] >= 0
+    assert result.metrics["previous_observation_baseline_test"]["mae_npr_per_kg"] >= 0
+    assert result.metrics["split"]["method"] == "chronological 70/15/15"
+
+
+def test_forecast_rejects_horizon_over_seven_days() -> None:
+    series = _sample_series()
+    result = train_price_model(series, n_estimators=10)
+
+    with pytest.raises(ValueError, match="horizon"):
+        forecast_price(result.model, series, horizon=8)
+
+
+def test_model_runs_on_committed_kalimati_commodity() -> None:
+    prices = load_price_dataset(ROOT / "data/raw/kalimati_prices_selected_2013_2021.csv")
+    commodity = sorted(prices["commodity"].unique())[0]
+    series = prepare_price_series(prices, commodity)
+    result = train_price_model(series, n_estimators=20)
+
+    assert result.metrics["observations"] > 1000
+    assert result.metrics["test"]["rmse_npr_per_kg"] >= 0
