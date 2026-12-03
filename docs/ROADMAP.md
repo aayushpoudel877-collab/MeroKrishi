@@ -19,10 +19,11 @@ Requirements FR1-FR10 and NFR1-NFR6, user stories, API paths, access roles, data
 Committed source-based CSVs:
 - Crop recommendation benchmark: 2,200 rows, 22 classes.
 - Kalimati historical wholesale prices: 10,734 records, four commodity grades, 2013–2021.
+- Supplementary Nepal agriculture yearbook observations: 5,860 records through FY 2024/25, with source/page and geographic-level metadata.
 
-Validation code and a data quality report are included. Verify license terms and benchmark limitations before final submission. Expand the market dataset from its original source when permitted and available.
+Validation code and a data quality report are included. The yearbook data is supplementary context, not plot-level model labels. Verify license terms and benchmark limitations before final submission. The Kalimati daily market history remains historical and ends on 2021-05-13.
 
-**Status:** Existing source data retained; a reproducible Kalimati cleaning/quarantine pipeline and source/rights catalog are added on the data-preparation branch. Run and review its generated quality report before treating the processed file as validated. Source-license review and broader/current data coverage remain.
+**Status:** Data acquisition, validation, provenance and supplementary national agriculture statistics are in place. Current market-price coverage and source-rights review remain open.
 
 ## Phase 3 - Crop model
 
@@ -34,7 +35,7 @@ The training code includes a Decision Tree baseline, Random Forest, stratified 8
 
 Train and evaluate a seven-day forecast for selected vegetables using lag and calendar features. Use chronological splits and compare with a previous-observation baseline. Avoid leakage.
 
-**Status:** Not implemented.
+**Status:** Model pipeline, chronological one-step backtest, recursive seven-day inference, training command and tests implemented. Run the full training command and review model-vs-baseline metrics before accepting forecast quality. The available price data is historical through 2021-05-13.
 
 ## Phase 5 - Backend and database
 
