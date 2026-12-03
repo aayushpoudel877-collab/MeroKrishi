@@ -74,6 +74,7 @@ def upgrade() -> None:
         sa.CheckConstraint("minimum_price >= 0", name="ck_price_records_minimum_nonnegative"),
         sa.CheckConstraint("maximum_price >= minimum_price", name="ck_price_records_range"),
         sa.CheckConstraint("average_price >= 0", name="ck_price_records_average_nonnegative"),
+        sa.CheckConstraint("average_price BETWEEN minimum_price AND maximum_price", name="ck_price_records_average_within_range"),
         sa.UniqueConstraint("commodity", "grade", "market", "observed_on", name="uq_price_records_observation"),
     )
     op.create_index("ix_price_records_commodity_date", "price_records", ["commodity", "observed_on"])
