@@ -13,11 +13,10 @@ password_hasher = PasswordHash.recommended()
 JWT_ALGORITHM = "HS256"
 JWT_ISSUER = "merokrishi-api"
 DEFAULT_ACCESS_TOKEN_MINUTES = 30
-_DEVELOPMENT_SECRET = "local-development-secret-change-before-deployment"
 
 
 def get_jwt_secret() -> str:
-    """Return the configured signing secret, with a local-only fallback."""
+    """Return the configured signing secret or fail closed when it is absent."""
     secret = os.getenv("MEROKRISHI_JWT_SECRET")
     if not secret:
         raise RuntimeError("MEROKRISHI_JWT_SECRET must be configured before starting authentication")
