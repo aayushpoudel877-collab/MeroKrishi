@@ -1,7 +1,7 @@
 """Database engine, connection settings and request-scoped sessions."""
 
-from collections.abc import Generator
 import os
+from collections.abc import Generator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
