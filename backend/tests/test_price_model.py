@@ -57,7 +57,7 @@ def test_forecast_rejects_horizon_over_seven_days() -> None:
 
 def test_model_runs_on_committed_kalimati_commodity() -> None:
     prices = load_price_dataset(ROOT / "data/raw/kalimati_prices_selected_2013_2021.csv")
-    commodity = sorted(prices["commodity"].unique())[0]
+    commodity = min(prices["commodity"].unique())
     series = prepare_price_series(prices, commodity)
     result = train_price_model(series, n_estimators=20)
 
