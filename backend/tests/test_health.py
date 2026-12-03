@@ -53,7 +53,7 @@ def test_cors_rejects_methods_not_used_by_current_api() -> None:
         "/api/v1/health",
         headers={
             "Origin": "http://localhost:5173",
-            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Method": "PUT",
         },
     )
 
