@@ -27,11 +27,14 @@ class User(Base):
     """Farmer or administrator account."""
 
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('farmer', 'admin')", name="ck_users_role"),)
+    __table_args__ = (
+        CheckConstraint("role IN ('farmer', 'admin')", name="ck_users_role"),
+        UniqueConstraint("email", name="uq_users_email"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False, server_default="farmer")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
