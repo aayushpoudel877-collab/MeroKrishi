@@ -146,7 +146,7 @@ def test_database_dependency_yields_and_closes_session(monkeypatch):
         next(generator)
     assert fake_session.closed is True
 
-    
+
 def test_average_price_outside_minimum_maximum_is_rejected(db_session):
     invalid_record = PriceRecord(
         commodity="Tomato",
