@@ -254,3 +254,11 @@ def test_jwt_secret_must_be_at_least_32_bytes(monkeypatch) -> None:
         from app.core.security import get_jwt_secret
 
         get_jwt_secret()
+
+
+def test_jwt_secret_is_required(monkeypatch) -> None:
+    monkeypatch.delenv("MEROKRISHI_JWT_SECRET", raising=False)
+    from app.core.security import get_jwt_secret
+
+    with pytest.raises(RuntimeError, match="must be configured"):
+        get_jwt_secret()
