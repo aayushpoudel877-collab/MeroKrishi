@@ -41,7 +41,7 @@ Train and evaluate a seven-day forecast for selected vegetables using lag and ca
 
 Build the API, PostgreSQL schema/migrations, authentication, recommendation history and admin upload/evaluation tools.
 
-**Status:** PostgreSQL foundation implemented on `phase5/postgresql-foundation`: SQLAlchemy engine/session dependency, initial seven-table schema, Alembic migration, local Docker Compose service, database readiness endpoint and SQLite-backed schema/migration tests. Awaiting CI validation and merge. Authentication, prediction endpoints, CSV ingestion and farmer history remain pending.
+**Status:** PostgreSQL foundation merged to `main` in PR #12. Authentication registration/login, Argon2 password hashing, JWT access tokens, current-user endpoint, role checks and automated access-control tests are implemented on `feature/authentication`. Email ownership verification, password reset, prediction endpoints, CSV ingestion and farmer history remain pending.
 
 ## Phase 6 - Frontend
 
