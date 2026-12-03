@@ -2,7 +2,7 @@
 
 ## Scope of this phase
 
-This phase creates the PostgreSQL connection/session layer, the first relational schema, Alembic migrations, a local Docker Compose database and database tests. It does not yet implement registration/login, prediction endpoints, CSV ingestion or frontend features.
+This phase creates the PostgreSQL connection/session layer, the first relational schema, Alembic migrations, a local Docker Compose database and database tests. Authentication is implemented in a follow-up milestone. Prediction endpoints, CSV ingestion and frontend features remain separate milestones.
 
 ## Local setup
 
@@ -53,4 +53,4 @@ Database unit tests use isolated in-memory SQLite for fast schema/constraint che
 
 ## Next database work
 
-After this foundation is merged, the next backend step is authentication and authorization. Subsequent steps add API schemas/services, persist crop/price workflows and introduce controlled CSV imports. New schema changes must be added as new Alembic revisions.
+The authentication layer uses the existing users table and does not require a schema change. Subsequent steps add API schemas/services, persist crop/price workflows and introduce controlled CSV imports. New schema changes must be added as new Alembic revisions.
