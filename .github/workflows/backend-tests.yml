@@ -44,6 +44,9 @@ jobs:
       - name: Apply PostgreSQL migrations
         run: alembic upgrade head
         working-directory: backend
+      - name: Check ORM metadata matches applied migrations
+        run: alembic check
+        working-directory: backend
       - name: Run tests, including PostgreSQL integration
         run: python -m pytest -q
         working-directory: backend
