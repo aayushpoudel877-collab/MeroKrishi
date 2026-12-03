@@ -2,13 +2,30 @@ name: Backend quality
 
 on:
   push:
-    branches: [main, "feature/**", "fix/**", "data/**", "docs/**"]
+    branches: [main, "feature/**", "fix/**", "data/**", "docs/**", "phase5/**"]
   pull_request:
     branches: [main]
 
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: merokrishi_test
+          POSTGRES_USER: merokrishi
+          POSTGRES_PASSWORD: merokrishi_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U merokrishi -d merokrishi_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MEROKRISHI_DATABASE_URL: postgresql+psycopg://merokrishi:merokrishi_test_password@localhost:5432/merokrishi_test
+      MEROKRISHI_TEST_POSTGRES: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,7 +41,13 @@ jobs:
       - name: Check code with Ruff
         run: ruff check .
         working-directory: backend
-      - name: Run tests
+      - name: Apply PostgreSQL migrations
+        run: alembic upgrade head
+        working-directory: backend
+      - name: Check ORM metadata matches applied migrations
+        run: alembic check
+        working-directory: backend
+      - name: Run tests, including PostgreSQL integration
         run: python -m pytest -q
         working-directory: backend
       - name: Prepare Kalimati data

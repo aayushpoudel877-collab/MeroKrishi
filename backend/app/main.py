@@ -1,9 +1,15 @@
 """FastAPI application entry point for the agricultural decision-support API."""
 
 import os
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.db.session import get_db
 
 
 def get_allowed_origins() -> list[str]:
@@ -32,6 +38,19 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.get("/api/v1/health/ready", tags=["system"])
+def readiness_check(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
+    """Report whether the API can reach its configured database."""
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database is unavailable",
+        ) from exc
+    return {"status": "ok", "database": "connected", "service": "merokrishi-api"}
 
 
 @app.get("/api/v1/health", tags=["system"])
