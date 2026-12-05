@@ -41,7 +41,7 @@ Train and evaluate a seven-day forecast for selected vegetables using lag and ca
 
 Build the API, PostgreSQL schema/migrations, authentication, recommendation history and admin upload/evaluation tools.
 
-**Status:** PostgreSQL foundation merged to `main` in PR #12. Authentication registration/login, Argon2 password hashing, JWT access tokens, current-user endpoint, role checks and automated access-control tests are implemented on `feature/authentication`. Email ownership verification, password reset, prediction endpoints, CSV ingestion and farmer history remain pending.
+**Status:** PostgreSQL foundation merged in PR #12 and authentication merged in PR #13. The crop recommendation endpoint is implemented on `feature/crop-recommendation-api`: validated soil/weather input, verified trained artifact, top-three model ranking, persisted farmer request and model provenance. Recommendation history retrieval, email ownership verification, password reset, CSV ingestion and price APIs remain pending. Model evaluation quality must still be reviewed; API availability does not certify agronomic accuracy.
 
 ## Phase 6 - Frontend
 
