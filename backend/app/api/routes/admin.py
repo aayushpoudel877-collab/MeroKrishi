@@ -47,7 +47,6 @@ async def upload_price_csv(
     except PriceImportError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-
     return {
         "status": "imported",
         "source_sha256": result.source_sha256,
