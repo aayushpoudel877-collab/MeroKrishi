@@ -20,10 +20,10 @@ Implemented in `backend/app/ml/crop_model.py`. The training script saves the mod
 
 - Source: selected historical Kalimati wholesale records in NPR per Kg.
 - Target: average wholesale price for the selected commodity grade.
-- Model: Random Forest Regressor.
+- Candidate model: Random Forest Regressor; fallback: previous-observation persistence baseline.
 - Features: 1/2/3/7/14-observation lags, shifted rolling means, calendar features and days since the previous market observation.
 - Evaluation: chronological 70/15/15 train/validation/test split.
-- Baseline: previous observed price.
+- Baseline: previous observed price; select the serving model by validation MAE only.
 - Metrics: MAE and RMSE in NPR/kg.
 - Forecast horizon: up to seven consecutive calendar days, generated recursively.
 
