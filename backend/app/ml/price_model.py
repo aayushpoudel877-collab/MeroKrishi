@@ -40,6 +40,13 @@ class PriceTrainingResult:
     metrics: dict[str, Any]
 
 
+class PreviousObservationBaselineRegressor:
+    """Persistence baseline that predicts the latest observed price."""
+
+    def predict(self, features: pd.DataFrame) -> np.ndarray:
+        return features["lag_1"].to_numpy(dtype=float)
+
+
 def _check_series(series: pd.DataFrame) -> pd.DataFrame:
     required = {"date", "price_npr_per_kg"}
     missing = required - set(series.columns)
@@ -107,7 +114,7 @@ def train_price_model(
     random_state: int = 42,
     n_estimators: int = 300,
 ) -> PriceTrainingResult:
-    """Evaluate chronologically, then fit a serving model on all available history."""
+    """Select a model using validation data and keep the test split untouched."""
     supervised = build_price_features(series)
     if len(supervised) < 45:
         raise ValueError("At least 59 valid observations are required for chronological evaluation")
@@ -130,28 +137,53 @@ def train_price_model(
     validation_metrics = _regression_metrics(
         y.iloc[train_end:validation_end], validation_predictions
     )
+    validation_baseline_predictions = x.iloc[train_end:validation_end]["lag_1"].to_numpy()
+    validation_baseline_metrics = _regression_metrics(
+        y.iloc[train_end:validation_end], validation_baseline_predictions
+    )
 
-    pre_test_x = x.iloc[:validation_end]
-    pre_test_y = y.iloc[:validation_end]
+    # Select using validation MAE only. The test split is reserved for final reporting.
+    use_random_forest = (
+        validation_metrics["mae_npr_per_kg"]
+        < validation_baseline_metrics["mae_npr_per_kg"]
+    )
+    selected_model_name = (
+        "random_forest" if use_random_forest else "previous_observation_baseline"
+    )
+
     test_candidate = RandomForestRegressor(
         n_estimators=n_estimators,
         random_state=random_state,
         min_samples_leaf=2,
         n_jobs=-1,
     )
-    test_candidate.fit(pre_test_x, pre_test_y)
-    test_predictions = test_candidate.predict(x.iloc[validation_end:])
-    test_metrics = _regression_metrics(y.iloc[validation_end:], test_predictions)
-    baseline_predictions = x.iloc[validation_end:]["lag_1"].to_numpy()
-    baseline_metrics = _regression_metrics(y.iloc[validation_end:], baseline_predictions)
-
-    serving_model = RandomForestRegressor(
-        n_estimators=n_estimators,
-        random_state=random_state,
-        min_samples_leaf=2,
-        n_jobs=-1,
+    test_candidate.fit(x.iloc[:validation_end], y.iloc[:validation_end])
+    random_forest_test_predictions = test_candidate.predict(x.iloc[validation_end:])
+    baseline_test_predictions = x.iloc[validation_end:]["lag_1"].to_numpy()
+    random_forest_test_metrics = _regression_metrics(
+        y.iloc[validation_end:], random_forest_test_predictions
     )
-    serving_model.fit(x, y)
+    baseline_test_metrics = _regression_metrics(
+        y.iloc[validation_end:], baseline_test_predictions
+    )
+
+    if use_random_forest:
+        selected_test_predictions = random_forest_test_predictions
+        serving_model: Any = RandomForestRegressor(
+            n_estimators=n_estimators,
+            random_state=random_state,
+            min_samples_leaf=2,
+            n_jobs=-1,
+        )
+        serving_model.fit(x, y)
+    else:
+        selected_test_predictions = baseline_test_predictions
+        serving_model = PreviousObservationBaselineRegressor()
+
+    selected_test_metrics = _regression_metrics(y.iloc[validation_end:], selected_test_predictions)
+    selected_validation_metrics = (
+        validation_metrics if use_random_forest else validation_baseline_metrics
+    )
     metrics = {
         "observations": len(series),
         "supervised_rows": len(supervised),
@@ -164,9 +196,14 @@ def train_price_model(
             "test_rows": int(len(supervised) - validation_end),
             "method": "chronological 70/15/15",
         },
-        "validation": validation_metrics,
-        "test": test_metrics,
-        "previous_observation_baseline_test": baseline_metrics,
+        "selected_model": selected_model_name,
+        "model_selection": "selected by validation MAE; test split reserved for final evaluation",
+        "validation": selected_validation_metrics,
+        "random_forest_validation": validation_metrics,
+        "previous_observation_baseline_validation": validation_baseline_metrics,
+        "test": selected_test_metrics,
+        "random_forest_test": random_forest_test_metrics,
+        "previous_observation_baseline_test": baseline_test_metrics,
         "evaluation_note": (
             "One-step-ahead chronological backtest. Each test prediction uses only "
             "observations available before its target date. It is not a seven-day "
