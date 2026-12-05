@@ -53,7 +53,7 @@ python -m venv .venv
 
 Activate the environment:
 
-- Windows PowerShell: `..\\.venv\\Scripts\\Activate.ps1` (run from `backend/`; use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` only if PowerShell blocks the activation script)
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1` (run from `backend/`; use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` only if PowerShell blocks the activation script)
 - Windows Command Prompt: `.venv\\Scripts\\activate.bat`
 - macOS/Linux: `source .venv/bin/activate`
 
