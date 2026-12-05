@@ -8,7 +8,6 @@ import io
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from typing import BinaryIO
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
