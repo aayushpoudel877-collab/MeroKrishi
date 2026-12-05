@@ -13,13 +13,13 @@ The API base path is `/api/v1`. This document distinguishes routes that exist to
 | GET | `/api/v1/auth/me` | Authenticated | Implemented safe profile |
 | GET | `/api/v1/admin/access-check` | Admin | Implemented authorization check |
 | POST | `/api/v1/crop/recommendations` | Authenticated | Implemented persisted crop recommendation |
+| GET | `/api/v1/history/recommendations` | Authenticated | Implemented owner-scoped, paginated recommendation history |
 
 ## Planned routes (not implemented)
 
 | Method | Full path | Access | Requirement |
 |---|---|---|---|
 | POST | `/api/v1/auth/logout` | Authenticated | Token revocation is not implemented |
-| GET | `/api/v1/history/recommendations` | Authenticated | FR6 |
 | GET | `/api/v1/prices/vegetables` | Public | FR4 |
 | GET | `/api/v1/prices/{vegetable}/history` | Public | FR4 |
 | GET | `/api/v1/prices/{vegetable}/forecast` | Public | FR5 |
@@ -28,6 +28,10 @@ The API base path is `/api/v1`. This document distinguishes routes that exist to
 | GET | `/api/v1/admin/models/evaluations` | Admin | FR9 |
 
 FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. Crop recommendations must continue to accept manual weather inputs.
+
+## Recommendation history
+
+`GET /api/v1/history/recommendations` requires an `Authorization: Bearer <token>` header. It returns only records owned by the authenticated account, ordered newest first. Query parameters are `limit` (1–100, default 20) and `offset` (0 or greater, default 0). The response contains `items`, `total`, `limit` and `offset`. Each item includes the original soil/weather input, ranked crop labels and uncalibrated model scores, model version, dataset SHA-256 when available, and creation timestamp. A farmer cannot retrieve another account's records by changing query parameters.
 
 ## Crop recommendation request
 
