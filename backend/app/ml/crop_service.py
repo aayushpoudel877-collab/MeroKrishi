@@ -71,7 +71,7 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
             raise ValueError("Crop model must contain at least two crop classes")
         if not isinstance(metrics, dict):
             raise ValueError("Crop model metrics are missing")
-    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    except Exception as exc:
         raise RuntimeError(f"Crop model artifact is missing or invalid: {exc}") from exc
     return CropModelBundle(
         model=model,
