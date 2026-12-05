@@ -1,6 +1,6 @@
 """Public Kalimati vegetable price history and guarded forecast endpoints."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta, timezone
 from decimal import Decimal
 from hashlib import sha256
 import re
@@ -113,17 +113,11 @@ def get_price_history(
             PriceRecord.market == market,
         )
     )
-    if not records and total == 0:
-        exists = db.scalar(
-            select(func.count(PriceRecord.id)).where(
-                PriceRecord.commodity == commodity,
-                PriceRecord.market == market,
-            )
-        ) or 0
-        detail = "No observations found for this commodity and grade"
-        if exists == 0:
-            detail = "No price observations found for this commodity"
-        raise HTTPException(status_code=404, detail=detail)
+    if total == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="No price observations found for this commodity and grade",
+        )
 
     return PriceHistoryResponse(
         commodity=commodity,
@@ -137,9 +131,9 @@ def get_price_history(
                 grade=item.grade,
                 market=item.market,
                 unit=item.unit,
-                minimum_price_npr_per_kg=item.minimum_price,
-                maximum_price_npr_per_kg=item.maximum_price,
-                average_price_npr_per_kg=item.average_price,
+                minimum_price=item.minimum_price,
+                maximum_price=item.maximum_price,
+                average_price=item.average_price,
                 source_name=item.source_name,
             )
             for item in records
@@ -175,7 +169,7 @@ def forecast_vegetable_price(
             detail=f"At least {MIN_HISTORY} valid observations are required for forecasting",
         )
     data_through = records[-1].observed_on
-    today = datetime.now(timezone.utc).date()
+    today = date.today()
     if data_through < today - timedelta(days=MAX_STALE_DAYS):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
