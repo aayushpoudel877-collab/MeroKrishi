@@ -49,7 +49,7 @@ def price_api(monkeypatch) -> Generator[tuple[TestClient, Session, str, str], No
 
     today = date.today()
     for index in range(35):
-        average = Decimal("40") + Decimal(index) / Decimal("10")
+        average = Decimal(40) + Decimal(index) / Decimal(10)
         session.add(
             PriceRecord(
                 commodity="Tomato Big(Nepali)",
@@ -57,8 +57,8 @@ def price_api(monkeypatch) -> Generator[tuple[TestClient, Session, str, str], No
                 market="Kalimati",
                 observed_on=today - timedelta(days=34 - index),
                 unit="NPR/kg",
-                minimum_price=average - Decimal("2"),
-                maximum_price=average + Decimal("2"),
+                minimum_price=average - Decimal(2),
+                maximum_price=average + Decimal(2),
                 average_price=average,
                 source_name="test source",
             )
@@ -72,9 +72,9 @@ def price_api(monkeypatch) -> Generator[tuple[TestClient, Session, str, str], No
                 market="Kalimati",
                 observed_on=observed,
                 unit="NPR/kg",
-                minimum_price=Decimal("20"),
-                maximum_price=Decimal("24"),
-                average_price=Decimal("22"),
+                minimum_price=Decimal(20),
+                maximum_price=Decimal(24),
+                average_price=Decimal(22),
                 source_name="old test source",
             )
         )
