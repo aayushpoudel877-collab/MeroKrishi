@@ -32,11 +32,12 @@ def main() -> None:
     save_training_result(result, output_dir)
 
     artifact_path = output_dir / "crop_recommendation.joblib"
+    artifact_hash = sha256_file(artifact_path)
     manifest = {
         "model_type": "crop",
-        "version": f"crop-rf-{dataset_hash[:12]}",
+        "version": f"crop-rf-{artifact_hash[:12]}",
         "dataset_sha256": dataset_hash,
-        "artifact_sha256": sha256_file(artifact_path),
+        "artifact_sha256": artifact_hash,
         "feature_order": ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"],
         "metrics": result.metrics,
     }
