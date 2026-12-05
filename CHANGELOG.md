@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Reject NaN and infinite crop recommendation inputs.
+- Reject NaN and infinite crop recommendation inputs.\n- Select the price forecasting serving model using validation-only comparison with a persistence baseline; use the baseline when the Random Forest does not beat it.
 - Record per-feature training-domain ranges in the crop model manifest and reject requests outside those observed ranges.
 - Extend CI to train all supported Kalimati price models and publish their evaluation metrics.
 - Correct API, architecture, roadmap, crop recommendation and phase-review documentation to distinguish implemented features from planned work.
