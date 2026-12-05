@@ -53,6 +53,9 @@ jobs:
       - name: Verify configured crop model artifact
         run: python -c "from app.ml.crop_service import get_crop_model; print(get_crop_model().version)"
         working-directory: backend
+      - name: Train all supported Kalimati price models
+        run: python -m scripts.train_price_models
+        working-directory: backend
       - name: Run tests, including PostgreSQL integration
         run: python -m pytest -q
         working-directory: backend
