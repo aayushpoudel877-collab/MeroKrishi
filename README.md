@@ -109,7 +109,7 @@ python -m pytest -q
 - [Data sources and access notes](data/RESOURCE_CATALOG.md)
 - [Data and model preparation notes](docs/ML_DATA_AND_TRAINING_PLAN.md)
 - [Contribution guide](CONTRIBUTING.md)
-- [Data quality report](backend/reports/data_quality_report.md)\n- [Price model evaluation report](backend/reports/price_model_evaluation.md)
+- [Data quality report](backend/reports/data_quality_report.md)\n- [Crop model evaluation report](backend/reports/crop_model_evaluation.md)\n- [Price model evaluation report](backend/reports/price_model_evaluation.md)
 - [Roadmap](docs/ROADMAP.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
 - [Phase 1 review](docs/PHASE1_REVIEW.md)
