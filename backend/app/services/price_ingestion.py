@@ -10,9 +10,10 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models import PriceRecord
+from app.db.models import AuditLog, PriceRecord
 
 REQUIRED_COLUMNS = {
     "commodity",
@@ -48,6 +49,11 @@ def _decimal(value: str, field: str, row_number: int) -> Decimal:
         raise PriceImportError(f"Row {row_number}: {field} must be a valid decimal") from None
     if not number.is_finite() or number < 0:
         raise PriceImportError(f"Row {row_number}: {field} must be finite and non-negative")
+    if number >= Decimal("100000000") or number.as_tuple().exponent < -4:
+        raise PriceImportError(
+            f"Row {row_number}: {field} exceeds the supported precision "
+            "of 8 integer and 4 decimal places"
+        )
     return number
 
 
@@ -108,7 +114,9 @@ def parse_price_csv(
             raise PriceImportError(
                 f"Row {row_number}: prices must satisfy minimum_npr <= average_npr <= maximum_npr"
             )
-        key = (commodity.casefold(), grade.casefold(), observed_on)
+        if observed_on > date.today():
+            raise PriceImportError(f"Row {row_number}: future market dates are not allowed")
+        key = (commodity, grade, observed_on)
         if key in seen:
             raise PriceImportError(f"Row {row_number}: duplicate commodity/grade/date in uploaded CSV")
         seen.add(key)
@@ -141,6 +149,7 @@ def import_price_csv(
     *,
     source_name: str,
     source_url: str | None = None,
+    actor_user_id: int | None = None,
 ) -> PriceImportResult:
     """Validate the complete file, then insert it in one transaction.
 
@@ -158,14 +167,14 @@ def import_price_csv(
         )
     ).all()
     existing = {
-        (item.commodity.casefold(), item.grade.casefold(), item.observed_on): item
+        (item.commodity, item.grade, item.observed_on): item
         for item in existing_rows
     }
 
     inserts: list[PriceRecord] = []
     unchanged = 0
     for item in records:
-        key = (item["commodity"].casefold(), item["grade"].casefold(), item["observed_on"])
+        key = (item["commodity"], item["grade"], item["observed_on"])
         previous = existing.get(key)
         if previous is None:
             inserts.append(PriceRecord(**item))
@@ -187,7 +196,29 @@ def import_price_csv(
     try:
         db.add_all(inserts)
         db.flush()
+        if actor_user_id is not None:
+            db.add(
+                AuditLog(
+                    user_id=actor_user_id,
+                    action="price_csv_import",
+                    resource_type="price_records",
+                    resource_id=digest[:16],
+                    details={
+                        "source_name": source_name[:160],
+                        "source_sha256": digest,
+                        "rows_seen": len(records),
+                        "rows_inserted": len(inserts),
+                        "rows_unchanged": unchanged,
+                    },
+                )
+            )
         db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise PriceImportError(
+            "Import conflicts with a concurrent or existing database observation; "
+            "no rows were committed"
+        ) from exc
     except Exception:
         db.rollback()
         raise
