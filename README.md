@@ -23,7 +23,7 @@ The crop benchmark is not verified Nepal-specific field data. Kalimati prices ar
 - Seven-day vegetable price forecasting.
 - Farmer accounts/history, English/Nepali interface and admin data/model tools.
 
-The price forecasting model and PostgreSQL integration are implemented. Authentication and the first persisted crop recommendation endpoint are implemented. Email ownership verification, password reset, recommendation history retrieval, price APIs, frontend and deployment remain pending. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
+The price forecasting model and PostgreSQL integration are implemented. Authentication and the first persisted crop recommendation endpoint are implemented. Email ownership verification, password reset, recommendation history retrieval, price APIs, frontend and deployment remain pending. CI now executes the default crop training/artifact-verification pipeline and trains price models for all four selected Kalimati commodity grades. Evaluation metrics are saved as a downloadable GitHub Actions artifact; they still require a model-quality review before any performance claim or production use.
 
 ## Technology
 
