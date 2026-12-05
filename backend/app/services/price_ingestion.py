@@ -108,7 +108,7 @@ def parse_price_csv(
                 f"Row {row_number}: unsupported unit {row.get('unit')!r}; only per-kilogram data is accepted"
             )
         date_value = row.get("date", "")
-        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", date_value):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_value):
             raise PriceImportError(f"Row {row_number}: date must use YYYY-MM-DD")
         try:
             observed_on = date.fromisoformat(date_value)
