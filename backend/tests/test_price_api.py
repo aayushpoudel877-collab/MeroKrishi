@@ -125,7 +125,7 @@ def test_forecast_returns_limited_baseline_points_and_persists_run(price_api) ->
     assert body["model_type"] == "previous_observation_baseline"
     assert body["horizon_days"] == 3
     assert len(body["items"]) == 3
-    assert body["items"][0]["predicted_price_npr_per_kg"] == "43.4"
+    assert body["items"][0]["predicted_price_npr_per_kg"] == "43.4000"
     assert body["data_is_current"] is True
     assert session.query(PriceRecord).count() == 65
 
