@@ -11,7 +11,7 @@ MeroKrishi is being built as a web application with a FastAPI backend and Postgr
 - **Price model:** lag/calendar feature pipeline with a Random Forest candidate, chronological validation/test splits, previous-observation baseline, validation-only model selection and recursive seven-day inference. The baseline is selected when the Random Forest does not beat it on validation. Price API serving is not implemented.
 - **Database:** PostgreSQL schema and Alembic migration for users, model versions, crop recommendations, price records, forecast runs/points and audit logs.
 - **Data pipeline:** source-based crop and Kalimati datasets, validators, Kalimati source-part merger and cleaning/report generation scripts.
-- **CI:** Ruff, PostgreSQL migrations/drift check, crop artifact training/loading, full multi-commodity price model training, automated tests and Kalimati data preparation. Price evaluation metrics are uploaded as a workflow artifact.
+- **CI:** Ruff, PostgreSQL migrations/drift check, crop artifact training/loading, full multi-commodity price model training, automated tests and Kalimati data preparation. Crop and price evaluation metrics, plus crop model provenance, are uploaded as workflow artifacts.
 
 ## Implemented farmer API flow
 
