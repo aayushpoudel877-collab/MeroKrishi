@@ -31,33 +31,6 @@ router = APIRouter(prefix="/prices", tags=["vegetable prices"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
 MAX_STALE_DAYS = 30
 
-from datetime import date, timedelta
-from decimal import Decimal
-from hashlib import sha256
-import re
-from typing import Annotated
-
-import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
-
-from app.db.models import ForecastPoint, ForecastRun, ModelVersion, PriceRecord
-from app.db.session import get_db
-from app.ml.price_model import (
-    MIN_HISTORY,
-    PreviousObservationBaselineRegressor,
-    forecast_price,
-)
-from app.schemas.prices import (
-    ForecastPointResponse,
-    PriceForecastResponse,
-    PriceHistoryResponse,
-    PriceObservation,
-    VegetableListResponse,
-    VegetableOption,
-)
-
 router = APIRouter(prefix="/prices", tags=["vegetable prices"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
 MAX_STALE_DAYS = 30
