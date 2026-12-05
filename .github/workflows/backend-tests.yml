@@ -53,6 +53,15 @@ jobs:
       - name: Verify configured crop model artifact
         run: python -c "from app.ml.crop_service import get_crop_model; print(get_crop_model().version)"
         working-directory: backend
+      - name: Save crop model evaluation metrics and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: crop-model-evaluation
+          path: |
+            backend/artifacts/crop_metrics.json
+            backend/artifacts/crop_model_manifest.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Train all supported Kalimati price models
         run: python -m scripts.train_price_models
         working-directory: backend
