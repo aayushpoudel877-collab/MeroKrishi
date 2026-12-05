@@ -6,7 +6,7 @@ MeroKrishi is an individual final-year project designed to help Nepali farmers e
 
 ## What is in the repository now
 
-- FastAPI health endpoint and farmer authentication API (registration, login, profile and role-protected admin check).
+- FastAPI health endpoint, farmer authentication API and authenticated crop recommendation API.
 - Complete 2,200-row crop recommendation benchmark CSV.
 - Complete 197,161-record Kalimati source mirror archive, stored in 20 CSV parts and reconstructible as one CSV.
 - A 10,734-row historical price extract for four commodity grades.
@@ -23,7 +23,7 @@ The crop benchmark is not verified Nepal-specific field data. Kalimati prices ar
 - Seven-day vegetable price forecasting.
 - Farmer accounts/history, English/Nepali interface and admin data/model tools.
 
-The price forecasting model and PostgreSQL integration are implemented. Authentication APIs are now in place; email ownership verification, password reset, prediction endpoints, frontend and deployment remain pending. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
+The price forecasting model and PostgreSQL integration are implemented. Authentication and the first persisted crop recommendation endpoint are implemented. Email ownership verification, password reset, recommendation history retrieval, price APIs, frontend and deployment remain pending. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
 
 ## Technology
 
@@ -56,17 +56,20 @@ Activate the environment:
 - Windows: `.venv\\Scripts\\activate`
 - macOS/Linux: `source .venv/bin/activate`
 
-Install dependencies and run the API:
+Install dependencies, apply database migrations, train the crop model artifact, and run the API:
 
 ```bash
 pip install -r requirements-dev.txt
 alembic upgrade head
+python -m scripts.train_crop_model
 uvicorn app.main:app --reload
 ```
 
 Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).
 
 Authentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).
+
+Crop recommendation: authenticated farmers can submit soil and weather measurements to `POST /api/v1/crop/recommendations`. See [crop recommendation guide](docs/CROP_RECOMMENDATIONS.md).
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
@@ -88,7 +91,7 @@ From `backend/`:
 python -m scripts.train_crop_model
 ```
 
-The training command writes a model and evaluation JSON to `backend/artifacts/`. Generated artifacts are not committed. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
+The training command writes the model, evaluation JSON and checksummed manifest to `backend/artifacts/`. The API verifies the manifest, dataset hash, artifact checksum and feature order before loading the model. Generated artifacts are not committed; retrain after cloning before using the crop recommendation endpoint. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
 
 ## Run checks
 
