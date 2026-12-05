@@ -14,7 +14,7 @@ This plan separates implemented code from work that still needs evaluation.
 - Metrics: accuracy, macro precision, macro recall, macro F1 and confusion matrix.
 - Output: up to three ranked crop classes.
 
-Implemented in `backend/app/ml/crop_model.py`. The training script saves the model and metrics locally. Do not call class probability a calibrated confidence score unless calibration is separately tested. The benchmark is not local field validation. The supplementary Nepal agriculture yearbook observations through FY 2024/25 provide national/provincial/district context; they are not plot-level labels for this classifier.
+Implemented in `backend/app/ml/crop_model.py`. The training script saves the model and metrics locally. Do not call class probability a calibrated confidence score unless calibration is separately tested. Measured benchmark results are recorded in `backend/reports/crop_model_evaluation.md`. The benchmark is not local field validation. The supplementary Nepal agriculture yearbook observations through FY 2024/25 provide national/provincial/district context; they are not plot-level labels for this classifier.
 
 ## Price forecasting
 
