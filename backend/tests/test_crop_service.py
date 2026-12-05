@@ -23,12 +23,17 @@ def crop_artifact(tmp_path: Path) -> tuple[Path, Path]:
     manifest_path = tmp_path / "crop_model_manifest.json"
     joblib.dump(trained.model, artifact)
     artifact_hash = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    dataset_ranges = {
+        feature: [float(dataset[feature].min()), float(dataset[feature].max())]
+        for feature in ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
+    }
     manifest = {
         "model_type": "crop",
         "version": f"crop-rf-{artifact_hash[:12]}",
         "dataset_sha256": "b" * 64,
         "artifact_sha256": artifact_hash,
         "feature_order": ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"],
+        "feature_ranges": dataset_ranges,
         "metrics": trained.metrics,
     }
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -63,6 +68,18 @@ def test_crop_model_loader_rejects_wrong_feature_order(crop_artifact) -> None:
     _load_bundle_cached.cache_clear()
 
     with pytest.raises(RuntimeError, match="feature order"):
+        _load_bundle_cached(str(artifact), str(manifest_path))
+
+
+
+def test_crop_model_loader_rejects_missing_training_domain(crop_artifact) -> None:
+    artifact, manifest_path = crop_artifact
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest.pop("feature_ranges")
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    _load_bundle_cached.cache_clear()
+
+    with pytest.raises(RuntimeError, match="feature ranges"):
         _load_bundle_cached(str(artifact), str(manifest_path))
 
 

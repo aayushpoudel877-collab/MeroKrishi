@@ -39,6 +39,10 @@ def main() -> None:
         "dataset_sha256": dataset_hash,
         "artifact_sha256": artifact_hash,
         "feature_order": ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"],
+        "feature_ranges": {
+            feature: [float(dataset[feature].min()), float(dataset[feature].max())]
+            for feature in ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
+        },
         "metrics": result.metrics,
     }
     manifest_path = output_dir / "crop_model_manifest.json"

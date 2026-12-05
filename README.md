@@ -23,7 +23,7 @@ The crop benchmark is not verified Nepal-specific field data. Kalimati prices ar
 - Seven-day vegetable price forecasting.
 - Farmer accounts/history, English/Nepali interface and admin data/model tools.
 
-The price forecasting model and PostgreSQL integration are implemented. Authentication and the first persisted crop recommendation endpoint are implemented. Email ownership verification, password reset, recommendation history retrieval, price APIs, frontend and deployment remain pending. A crop training pipeline exists, but no performance result is claimed until the full default training run is executed and its metrics reviewed.
+The price forecasting model and PostgreSQL integration are implemented. Authentication and the first persisted crop recommendation endpoint are implemented. Email ownership verification, password reset, recommendation history retrieval, price APIs, frontend and deployment remain pending. CI now executes the default crop training/artifact-verification pipeline and trains price models for all four selected Kalimati commodity grades. Crop and price evaluation metrics plus crop model provenance are saved as downloadable GitHub Actions artifacts; they still require a model-quality review before any performance claim or production use.
 
 ## Technology
 
@@ -53,7 +53,8 @@ python -m venv .venv
 
 Activate the environment:
 
-- Windows: `.venv\\Scripts\\activate`
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1` (run from `backend/`; use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` only if PowerShell blocks the activation script)
+- Windows Command Prompt: `.venv\\Scripts\\activate.bat`
 - macOS/Linux: `source .venv/bin/activate`
 
 Install dependencies, apply database migrations, train the crop model artifact, and run the API:
@@ -91,7 +92,7 @@ From `backend/`:
 python -m scripts.train_crop_model
 ```
 
-The training command writes the model, evaluation JSON and checksummed manifest to `backend/artifacts/`. The API verifies the manifest, dataset hash, artifact checksum and feature order before loading the model. Generated artifacts are not committed; retrain after cloning before using the crop recommendation endpoint. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
+The training command writes the model, evaluation JSON and checksummed manifest to `backend/artifacts/`. The API verifies the manifest, dataset hash, artifact checksum, feature order and observed training-domain ranges before loading the model. Generated artifacts are not committed; retrain after cloning before using the crop recommendation endpoint. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
 
 ## Run checks
 
@@ -108,7 +109,7 @@ python -m pytest -q
 - [Data sources and access notes](data/RESOURCE_CATALOG.md)
 - [Data and model preparation notes](docs/ML_DATA_AND_TRAINING_PLAN.md)
 - [Contribution guide](CONTRIBUTING.md)
-- [Data quality report](backend/reports/data_quality_report.md)
+- [Data quality report](backend/reports/data_quality_report.md)\n- [Crop model evaluation report](backend/reports/crop_model_evaluation.md)\n- [Price model evaluation report](backend/reports/price_model_evaluation.md)
 - [Roadmap](docs/ROADMAP.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
 - [Phase 1 review](docs/PHASE1_REVIEW.md)

@@ -1,9 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Include the complete 197,161-record Kalimati source mirror in CSV parts and add a reconstruction script/test.
-- Add the crop recommendation benchmark and a filtered historical Kalimati wholesale price CSV with source notes.
-- Add dataset validation, a data quality report and a reproducible crop Decision Tree/Random Forest training pipeline.
-- Add tests for dataset integrity, crop model training, top-three ranking and source archive reconstruction.
-- Update project status and roadmap to separate implemented code from planned features.
-- Align the project plan with the BIT FYP guideline and switch the planned web database to PostgreSQL.
+- Reject NaN and infinite crop recommendation inputs.\n- Select the price forecasting serving model using validation-only comparison with a persistence baseline; use the baseline when the Random Forest does not beat it.
+- Record per-feature training-domain ranges in the crop model manifest and reject requests outside those observed ranges.
+- Extend CI to train all supported Kalimati price models and publish their evaluation metrics.
+- Correct API, architecture, roadmap, crop recommendation and phase-review documentation to distinguish implemented features from planned work.
+- Configure an explicit Alembic path separator to remove legacy configuration ambiguity.
+
+## Earlier implementation milestones
+- Add PostgreSQL schema, Alembic migrations and database readiness checks.
+- Add farmer registration/login, Argon2 password hashing, signed access tokens and role-based authorization.
+- Add authenticated crop recommendation API, persistence, model provenance and artifact integrity checks.
+- Add historical Kalimati data preparation, validation and source provenance.

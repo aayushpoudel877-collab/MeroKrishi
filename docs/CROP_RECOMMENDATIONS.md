@@ -6,7 +6,7 @@
 
 ## Input contract
 
-All seven fields are required. Unknown fields are rejected.
+All seven fields are required. Unknown fields, NaN and infinite values are rejected. After basic input validation, the API also checks every measurement against the exact minimum and maximum observed for that feature in the model's training dataset. Values outside that training domain receive HTTP 422 instead of being passed to a model that has no demonstrated support for them.
 
 | Field | Meaning | Accepted API range | Model feature |
 |---|---|---:|---|
@@ -18,7 +18,7 @@ All seven fields are required. Unknown fields are rejected.
 | ph | Soil pH | 0–14 | ph |
 | rainfall | Rainfall (mm) | 0–10,000 | rainfall |
 
-NPK values use the same measurement scale as the source crop benchmark. The benchmark does not document a verified Nepal-specific soil testing protocol; users should not interpret the API bounds as fertilizer recommendations or agronomic thresholds.
+NPK values use the same measurement scale as the source crop benchmark. The benchmark does not document a verified Nepal-specific soil testing protocol; users should not interpret these data-domain bounds as fertilizer recommendations or agronomic thresholds. The training-domain bounds are recorded in the generated model manifest and are not universal agronomic limits.
 
 Example:
 
@@ -53,7 +53,7 @@ This generates:
 - `backend/artifacts/crop_metrics.json`
 - `backend/artifacts/crop_model_manifest.json`
 
-The manifest records the dataset SHA-256, model artifact SHA-256, version, feature order and evaluation metrics. The API checks the manifest and artifact checksum before loading the model. If the artifact or manifest is missing or invalid, the endpoint returns HTTP 503 rather than making a prediction with an unknown model.
+The manifest records the dataset SHA-256, model artifact SHA-256, version, feature order, per-feature training minimum/maximum bounds and evaluation metrics. The API checks the manifest and artifact checksum before loading the model. If the artifact or manifest is missing or invalid, the endpoint returns HTTP 503 rather than making a prediction with an unknown model.
 
 Set `MEROKRISHI_CROP_MODEL_PATH` to use a different trusted artifact path. Set `MEROKRISHI_CROP_MODEL_MANIFEST` if its manifest is stored elsewhere. Only load artifacts generated and controlled by the project; joblib files must not be accepted from untrusted uploads.
 
@@ -64,7 +64,7 @@ Each request is stored in `crop_recommendations`, including its input measuremen
 ## Error behavior
 
 - 401: missing, invalid, expired or inactive-account bearer token.
-- 422: missing fields, out-of-range values, or unexpected fields.
+- 422: missing fields, non-finite values, values outside API or model training-data bounds, or unexpected fields.
 - 503: model artifact or manifest is unavailable or invalid.
 - 201: recommendation created and persisted.
 

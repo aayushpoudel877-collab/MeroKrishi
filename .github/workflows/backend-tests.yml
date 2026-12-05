@@ -28,9 +28,9 @@ jobs:
       MEROKRISHI_TEST_POSTGRES: "1"
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.11"
           cache: pip
@@ -53,6 +53,25 @@ jobs:
       - name: Verify configured crop model artifact
         run: python -c "from app.ml.crop_service import get_crop_model; print(get_crop_model().version)"
         working-directory: backend
+      - name: Save crop model evaluation metrics and manifest
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: crop-model-evaluation
+          path: |
+            backend/artifacts/crop_metrics.json
+            backend/artifacts/crop_model_manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Train all supported Kalimati price models
+        run: python -m scripts.train_price_models
+        working-directory: backend
+      - name: Save price model evaluation metrics
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: price-model-evaluation-metrics
+          path: backend/artifacts/price_forecasts/*_metrics.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run tests, including PostgreSQL integration
         run: python -m pytest -q
         working-directory: backend
@@ -60,7 +79,7 @@ jobs:
         run: python -m scripts.prepare_kalimati_dataset
         working-directory: backend
       - name: Save prepared data and quality report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: kalimati-prepared-data
           path: data/processed/

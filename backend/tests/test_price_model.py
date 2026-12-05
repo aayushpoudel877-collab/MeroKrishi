@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,8 +8,10 @@ import pytest
 from app.ml.datasets import load_price_dataset, prepare_price_series
 from app.ml.price_model import (
     FEATURE_COLUMNS,
+    PreviousObservationBaselineRegressor,
     build_price_features,
     forecast_price,
+    save_price_training_result,
     train_price_model,
 )
 
@@ -45,6 +48,26 @@ def test_price_model_trains_and_forecasts_seven_future_days() -> None:
     assert result.metrics["test"]["mae_npr_per_kg"] >= 0
     assert result.metrics["previous_observation_baseline_test"]["mae_npr_per_kg"] >= 0
     assert result.metrics["split"]["method"] == "chronological 70/15/15"
+    assert result.metrics["selected_model"] in {
+        "random_forest",
+        "previous_observation_baseline",
+    }
+    expected_test_mae = result.metrics[
+        "random_forest_test"
+        if result.metrics["selected_model"] == "random_forest"
+        else "previous_observation_baseline_test"
+    ]["mae_npr_per_kg"]
+    assert result.metrics["test"]["mae_npr_per_kg"] == pytest.approx(expected_test_mae)
+
+
+
+def test_previous_observation_baseline_repeats_latest_observation() -> None:
+    model = PreviousObservationBaselineRegressor()
+    features = pd.DataFrame({"lag_1": [12.5, 18.0, 21.25]})
+
+    predictions = model.predict(features)
+
+    assert predictions.tolist() == [12.5, 18.0, 21.25]
 
 
 def test_forecast_rejects_horizon_over_seven_days() -> None:
@@ -53,6 +76,19 @@ def test_forecast_rejects_horizon_over_seven_days() -> None:
 
     with pytest.raises(ValueError, match="horizon"):
         forecast_price(result.model, series, horizon=8)
+
+
+
+def test_selected_price_model_artifact_can_be_saved_and_reloaded(tmp_path: Path) -> None:
+    series = _sample_series()
+    result = train_price_model(series, n_estimators=10)
+
+    save_price_training_result(result, tmp_path, "Test Commodity")
+    loaded_model = joblib.load(tmp_path / "test-commodity.joblib")
+    forecast = forecast_price(loaded_model, series, horizon=7)
+
+    assert len(forecast) == 7
+    assert (tmp_path / "test-commodity_metrics.json").is_file()
 
 
 def test_model_runs_on_committed_kalimati_commodity() -> None:
