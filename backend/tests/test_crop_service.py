@@ -25,7 +25,7 @@ def crop_artifact(tmp_path: Path) -> tuple[Path, Path]:
     artifact_hash = hashlib.sha256(artifact.read_bytes()).hexdigest()
     manifest = {
         "model_type": "crop",
-        "version": "crop-rf-test-integrity",
+        "version": f"crop-rf-{artifact_hash[:12]}",
         "dataset_sha256": "b" * 64,
         "artifact_sha256": artifact_hash,
         "feature_order": ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"],
@@ -41,7 +41,7 @@ def test_crop_model_loader_verifies_manifest_and_artifact(crop_artifact) -> None
 
     bundle = _load_bundle_cached(str(artifact), str(manifest))
 
-    assert bundle.version == "crop-rf-test-integrity"
+    assert bundle.version == f"crop-rf-{hashlib.sha256(artifact.read_bytes()).hexdigest()[:12]}"
     assert bundle.dataset_sha256 == "b" * 64
     assert bundle.model.n_features_in_ == 7
 
