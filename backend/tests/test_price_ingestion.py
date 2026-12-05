@@ -16,19 +16,6 @@ from app.services.price_ingestion import (
     parse_price_csv,
 )
 
-from datetime import date
-from decimal import Decimal
-
-import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
-
-from app.db.base import Base
-from app.db.models import PriceRecord
-from app.services.price_ingestion import PriceImportError, import_price_csv, parse_price_csv
-
-
 HEADER = "commodity,date,unit,minimum_npr,maximum_npr,average_npr\n"
 
 
