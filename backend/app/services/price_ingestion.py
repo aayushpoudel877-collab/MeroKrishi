@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -76,11 +77,14 @@ def parse_price_csv(
     reader = csv.DictReader(io.StringIO(decoded, newline=""))
     if reader.fieldnames is None:
         raise PriceImportError("CSV header row is missing")
-    headers = {header.strip() for header in reader.fieldnames if header}
-    if not REQUIRED_COLUMNS.issubset(headers):
-        missing = sorted(REQUIRED_COLUMNS - headers)
+    headers = [header.strip() for header in reader.fieldnames if header]
+    if len(headers) != len(set(headers)):
+        raise PriceImportError("CSV contains duplicate column names")
+    header_set = set(headers)
+    if not REQUIRED_COLUMNS.issubset(header_set):
+        missing = sorted(REQUIRED_COLUMNS - header_set)
         raise PriceImportError(f"CSV is missing required columns: {', '.join(missing)}")
-    unexpected = headers - REQUIRED_COLUMNS - OPTIONAL_COLUMNS
+    unexpected = header_set - REQUIRED_COLUMNS - OPTIONAL_COLUMNS
     if unexpected:
         raise PriceImportError(f"CSV contains unsupported columns: {', '.join(sorted(unexpected))}")
 
@@ -103,10 +107,13 @@ def parse_price_csv(
             raise PriceImportError(
                 f"Row {row_number}: unsupported unit {row.get('unit')!r}; only per-kilogram data is accepted"
             )
+        date_value = row.get("date", "")
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", date_value):
+            raise PriceImportError(f"Row {row_number}: date must use YYYY-MM-DD")
         try:
-            observed_on = date.fromisoformat(row.get("date", ""))
+            observed_on = date.fromisoformat(date_value)
         except ValueError:
-            raise PriceImportError(f"Row {row_number}: date must use YYYY-MM-DD") from None
+            raise PriceImportError(f"Row {row_number}: date must be a valid calendar date") from None
         minimum = _decimal(row.get("minimum_npr", ""), "minimum_npr", row_number)
         maximum = _decimal(row.get("maximum_npr", ""), "maximum_npr", row_number)
         average = _decimal(row.get("average_npr", ""), "average_npr", row_number)
