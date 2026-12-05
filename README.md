@@ -53,7 +53,8 @@ python -m venv .venv
 
 Activate the environment:
 
-- Windows: `.venv\\Scripts\\activate`
+- Windows PowerShell: `..\\.venv\\Scripts\\Activate.ps1` (run from `backend/`; use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` only if PowerShell blocks the activation script)
+- Windows Command Prompt: `.venv\\Scripts\\activate.bat`
 - macOS/Linux: `source .venv/bin/activate`
 
 Install dependencies, apply database migrations, train the crop model artifact, and run the API:
