@@ -56,17 +56,20 @@ Activate the environment:
 - Windows: `.venv\\Scripts\\activate`
 - macOS/Linux: `source .venv/bin/activate`
 
-Install dependencies and run the API:
+Install dependencies, apply database migrations, train the crop model artifact, and run the API:
 
 ```bash
 pip install -r requirements-dev.txt
 alembic upgrade head
-python -m scripts.train_crop_model\nuvicorn app.main:app --reload
+python -m scripts.train_crop_model
+uvicorn app.main:app --reload
 ```
 
 Health check: `GET /api/v1/health` (liveness) and `GET /api/v1/health/ready` (database readiness).
 
-Authentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).\n\nCrop recommendation: authenticated farmers can submit soil and weather measurements to `POST /api/v1/crop/recommendations`. See [crop recommendation guide](docs/CROP_RECOMMENDATIONS.md).
+Authentication endpoints: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`. See [authentication guide](docs/AUTHENTICATION.md).
+
+Crop recommendation: authenticated farmers can submit soil and weather measurements to `POST /api/v1/crop/recommendations`. See [crop recommendation guide](docs/CROP_RECOMMENDATIONS.md).
 
 API documentation: `http://127.0.0.1:8000/api/v1/docs`
 
