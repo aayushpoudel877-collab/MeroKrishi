@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -100,6 +100,17 @@ def create_crop_recommendation(
         "rainfall": payload.rainfall,
     }
     model_input = {feature: feature_values[feature] for feature in FEATURES}
+    for feature, value in model_input.items():
+        lower, upper = bundle.feature_ranges[feature]
+        if not lower <= value <= upper:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"{feature} is outside the model training-data range "
+                    f"({lower:g} to {upper:g}). Use measurements within the "
+                    "documented training domain."
+                ),
+            )
     ranked = rank_crops(bundle.model, model_input, top_n=3)
     model_version = _get_or_create_model_version(db, bundle)
 
