@@ -195,8 +195,22 @@ def forecast_vegetable_price(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    digest_input = "|".join(
-        f"{item.observed_on.isoformat()}:{item.average_price}" for item in records
+    digest_input = "\n".join(
+        "|".join(
+            (
+                item.commodity,
+                item.grade,
+                item.market,
+                item.observed_on.isoformat(),
+                item.unit,
+                str(item.minimum_price),
+                str(item.maximum_price),
+                str(item.average_price),
+                item.source_name,
+                item.source_url or "",
+            )
+        )
+        for item in records
     )
     dataset_hash = sha256(digest_input.encode("utf-8")).hexdigest()
     slug = re.sub(r"[^a-z0-9]+", "-", commodity.lower()).strip("-")[:36] or "commodity"
@@ -253,6 +267,8 @@ def forecast_vegetable_price(
         unit="NPR/kg",
         model_version=model_version_name,
         model_type="previous_observation_baseline",
+        dataset_sha256=dataset_hash,
+        source_names=sorted({item.source_name for item in records}),
         forecast_as_of=data_through,
         generated_at=run.forecast_generated_at,
         horizon_days=horizon,
