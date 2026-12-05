@@ -110,7 +110,7 @@ def test_public_price_list_and_history(price_api) -> None:
     assert history.status_code == 200
     assert history.json()["total"] == 35
     assert len(history.json()["items"]) == 5
-    assert history.json()["items"][0]["average_price"] == "43.4"
+    assert history.json()["items"][0]["average_price"] == "43.4000"
     assert history.json()["unit"] == "NPR/kg"
 
 
