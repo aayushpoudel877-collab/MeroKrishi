@@ -57,6 +57,8 @@ class PriceForecastResponse(BaseModel):
     unit: str
     model_version: str
     model_type: str
+    dataset_sha256: str
+    source_names: list[str]
     forecast_as_of: date
     generated_at: datetime
     horizon_days: int
