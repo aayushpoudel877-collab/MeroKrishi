@@ -49,7 +49,7 @@ def _decimal(value: str, field: str, row_number: int) -> Decimal:
         raise PriceImportError(f"Row {row_number}: {field} must be a valid decimal") from None
     if not number.is_finite() or number < 0:
         raise PriceImportError(f"Row {row_number}: {field} must be finite and non-negative")
-    if number >= Decimal("100000000") or number.as_tuple().exponent < -4:
+    if number >= Decimal(100000000) or number.as_tuple().exponent < -4:
         raise PriceImportError(
             f"Row {row_number}: {field} exceeds the supported precision "
             "of 8 integer and 4 decimal places"
