@@ -36,7 +36,7 @@ The training code includes a Decision Tree baseline, Random Forest, stratified 8
 
 Train and evaluate selected vegetables using lag and calendar features, chronological splits and a previous-observation baseline. Forecasting is recursive for up to seven future calendar days.
 
-**Status:** Model pipeline, chronological one-step backtest, recursive seven-day inference, training command and tests are implemented. CI now executes the full multi-commodity training script for all selected Kalimati grades and saves evaluation metrics as a workflow artifact. Review model-vs-baseline metrics and add a genuine seven-day rolling-origin backtest before accepting forecast quality. Available selected price history ends on 2021-05-13.
+**Status:** Model pipeline, chronological one-step backtest, recursive seven-day inference, training command and tests are implemented. CI now executes the full multi-commodity training script for all selected Kalimati grades and saves evaluation metrics as a workflow artifact. The pipeline selects Random Forest only when it beats the persistence baseline on validation; otherwise it serves the baseline. Review the uploaded per-commodity metrics and add a genuine seven-day rolling-origin backtest before accepting forecast quality. Available selected price history ends on 2021-05-13.
 
 ## Phase 5 - Backend and database
 
