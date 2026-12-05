@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 
 
 class VegetableOption(BaseModel):
@@ -22,16 +22,14 @@ class VegetableListResponse(BaseModel):
 
 
 class PriceObservation(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     observed_on: date
     commodity: str
     grade: str
     market: str
     unit: str
-    minimum_price_npr_per_kg: Decimal = Field(validation_alias="minimum_price")
-    maximum_price_npr_per_kg: Decimal = Field(validation_alias="maximum_price")
-    average_price_npr_per_kg: Decimal = Field(validation_alias="average_price")
+    minimum_price: Decimal
+    maximum_price: Decimal
+    average_price: Decimal
     source_name: str
 
 
