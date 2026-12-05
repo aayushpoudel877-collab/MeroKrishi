@@ -1,6 +1,7 @@
 """Crop recommendation API integration tests."""
 
 from collections.abc import Generator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -128,6 +129,30 @@ def test_repeated_recommendations_reuse_model_version_record(crop_api) -> None:
         select(func.count()).select_from(ModelVersion).where(ModelVersion.model_type == "crop")
     )
     assert version_count == 1
+
+
+
+def test_new_crop_artifact_retires_previous_active_version(crop_api) -> None:
+    client, session, token, bundle = crop_api
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.post("/api/v1/crop/recommendations", json=VALID_INPUT, headers=headers)
+    assert first.status_code == 201
+
+    replacement = replace(
+        bundle,
+        version="crop-rf-replacement-version",
+        artifact_path="replacement-artifact.joblib",
+    )
+    app.dependency_overrides[get_crop_model] = lambda: replacement
+    second = client.post("/api/v1/crop/recommendations", json=VALID_INPUT, headers=headers)
+
+    assert second.status_code == 201
+    versions = session.scalars(
+        select(ModelVersion).where(ModelVersion.model_type == "crop")
+    ).all()
+    status_by_version = {item.version: item.status for item in versions}
+    assert status_by_version[bundle.version] == "retired"
+    assert status_by_version[replacement.version] == "active"
 
 
 @pytest.mark.parametrize(
