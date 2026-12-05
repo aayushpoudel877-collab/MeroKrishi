@@ -34,7 +34,7 @@ The crop dataset is a public research benchmark and is not verified Nepal-specif
 - Authenticated crop recommendation endpoint that validates inputs, rejects values outside the model's observed training range, persists the result and records model provenance.
 - Price forecasting pipeline with lag/calendar features, chronological one-step backtest, Random Forest candidate, previous-observation baseline, validation-only model selection and recursive seven-day inference.
 - CI trains and verifies the crop artifact, trains price models for all four selected Kalimati grades, runs the tests and prepares the source archive.
-- The current main-branch CI baseline has passed 69 tests before the latest audit changes; the audit branch adds further edge-case tests and will be validated separately.
+- The pre-audit main-branch CI baseline passed 69 tests. The audit branch adds edge-case coverage for non-finite values, model training-domain bounds, manifest validation and price-baseline fallback; see the PR workflow for the updated result.
 
 ## Still pending
 
