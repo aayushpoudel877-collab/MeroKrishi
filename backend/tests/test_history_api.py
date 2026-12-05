@@ -155,9 +155,9 @@ def test_history_pagination_is_stable_and_bounded(history_api) -> None:
 
     assert first_page.status_code == 200
     assert second_page.status_code == 200
-    assert [item["id"] for item in first_page.json()["items"]].isdisjoint(
-        [item["id"] for item in second_page.json()["items"]]
-    )
+    first_ids = {item["id"] for item in first_page.json()["items"]}
+    second_ids = {item["id"] for item in second_page.json()["items"]}
+    assert first_ids.isdisjoint(second_ids)
     assert first_page.json()["total"] == 3
     assert len(second_page.json()["items"]) == 1
     assert invalid_limit.status_code == 422
