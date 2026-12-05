@@ -1,40 +1,47 @@
 # Architecture
 
-MeroKrishi will be a web app with a React frontend, FastAPI backend and PostgreSQL database.
+MeroKrishi is being built as a web application with a FastAPI backend and PostgreSQL database. The repository currently contains the backend, training/data pipelines and documentation; the React frontend has not yet been created.
 
-## Main parts
+## Implemented backend components
 
-- **Frontend:** React and Tailwind CSS for the pages; Chart.js for price charts.
-- **API:** FastAPI handles login, input validation, recommendations, price data and admin actions.
-- **Crop model:** a Random Forest classifier that ranks suitable crop labels from soil and weather values.
-- **Price model:** a Random Forest regressor that forecasts selected vegetable prices.
-- **Database:** PostgreSQL stores users, recommendation history, price records and model evaluation details.
-- **Training scripts:** clean the source data, build features, train models and save evaluation results.
+- **API:** FastAPI liveness/readiness checks, farmer registration/login/profile, administrator access check and authenticated crop recommendation.
+- **Authentication:** Argon2 password hashing, HS256 signed access tokens, database-backed active-account checks and role authorization.
+- **Crop model:** Random Forest classifier with a Decision Tree baseline, stratified holdout evaluation, cross-validation and top-three class ranking.
+- **Crop model serving:** checksummed artifact manifest, feature-order verification and fail-closed behavior when the configured artifact is missing or invalid.
+- **Price model:** Random Forest regression pipeline with lag/calendar features, chronological one-step evaluation, previous-observation baseline and recursive seven-day inference. Price API serving is not implemented.
+- **Database:** PostgreSQL schema and Alembic migration for users, model versions, crop recommendations, price records, forecast runs/points and audit logs.
+- **Data pipeline:** source-based crop and Kalimati datasets, validators, Kalimati source-part merger and cleaning/report generation scripts.
+- **CI:** Ruff, PostgreSQL migrations/drift check, crop artifact training/loading, full multi-commodity price model training, automated tests and Kalimati data preparation. Price evaluation metrics are uploaded as a workflow artifact.
 
-## Farmer flow
+## Implemented farmer API flow
 
-1. The farmer enters soil and weather values or chooses a vegetable.
-2. The frontend sends the request to the API.
-3. The API checks the input and whether the required data/model is available.
-4. The relevant service returns crop suggestions or price estimates.
-5. Signed-in farmers can save and view their recommendation history.
+1. A farmer registers and logs in.
+2. The API issues a short-lived bearer token after verifying credentials.
+3. The farmer submits soil and weather measurements to the crop recommendation endpoint.
+4. The API validates the request, loads a verified crop model, ranks up to three classes and saves the input/results against the authenticated account.
+5. The response includes model version and dataset provenance.
 
-If the model or data is unavailable, the app should explain that instead of making up a result.
+Recommendation history retrieval is not implemented yet. There is no frontend to submit the request or display results.
 
-## Admin flow
+## Planned farmer price flow
 
-An admin uploads a price CSV. The backend checks its columns and rows before importing it. Model retraining creates a candidate model and evaluation report. A separate step checks whether that model can become active, so a failed or worse model does not silently replace the current one.
+A future frontend will request vegetable price history and seven-day forecasts from API routes. The current repository has price model training/inference code and source CSV data, but it does not yet have price import, persistence orchestration or price API endpoints.
 
-## Notes
+## Planned admin flow
+
+The future admin workflow will validate uploaded price CSVs, retain source provenance, create candidate model versions and evaluate candidates before promotion. Current implementation includes only a protected admin access-check endpoint; upload and model-management functions are not built.
+
+## Security and reliability notes
 
 - Training and prediction must use the same feature names, order, units and transformations.
-- Price tests must use later dates than the training data.
+- Price evaluation must preserve chronological order and use only information available at prediction time.
 - Model scores are estimates, not guarantees.
 - Weather lookup by location is optional. Manual weather input remains available.
 - Secrets stay outside the repository, and admin routes require authorization.
-- PostgreSQL is the planned database because the FYP guideline lists it as recommended. SQLite will not be used for the web application's main database.
+- PostgreSQL is the web application's configured database; SQLite is used only in isolated unit tests.
+- Local Docker Compose credentials are development-only. Production deployment still needs secret management, HTTPS, backups, monitoring and operational controls.
 
-## Planned folders
+## Repository layout
 
 ```text
 backend/
@@ -42,21 +49,15 @@ backend/
     api/
     core/
     db/
-    schemas/
-    services/
     ml/
-    main.py
+    schemas/
+  migrations/
+  scripts/
   tests/
-frontend/
-  src/
-    components/
-    features/
-    pages/
-    services/
-    i18n/
 data/
-  raw/        # local source files; ignored by Git
-  processed/  # generated files; ignored by Git
+  raw/          # committed source files where redistribution is permitted
+  processed/    # generated outputs; some are produced by CI
+docs/
 ```
 
-Most of the frontend and backend modules still need to be built.
+The frontend, price API, recommendation history, CSV import, production deployment and complete admin workflows remain future work.

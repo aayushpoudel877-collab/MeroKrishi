@@ -20,46 +20,55 @@ Committed source-based CSVs:
 - Crop recommendation benchmark: 2,200 rows, 22 classes.
 - Kalimati historical wholesale prices: 10,734 records, four commodity grades, 2013–2021.
 - Supplementary Nepal agriculture yearbook observations: 5,860 records through FY 2024/25, with source/page and geographic-level metadata.
+- Full Kalimati source mirror: 197,161 records in 20 source parts.
 
-Validation code and a data quality report are included. The yearbook data is supplementary context, not plot-level model labels. Verify license terms and benchmark limitations before final submission. The Kalimati daily market history remains historical and ends on 2021-05-13.
+Validation code, provenance notes and a data quality report are included. The yearbook data is supplementary context, not plot-level model labels. Verify license terms and benchmark limitations before final submission. The selected Kalimati daily price extract ends on 2021-05-13; it is not a current market feed.
 
 **Status:** Data acquisition, validation, provenance and supplementary national agriculture statistics are in place. Current market-price coverage and source-rights review remain open.
 
 ## Phase 3 - Crop model
 
-The training code includes a Decision Tree baseline, Random Forest, stratified 80/20 holdout, 5-fold CV on training data, macro precision/recall/F1, accuracy, confusion matrix and top-three class ranking.
+The training code includes a Decision Tree baseline, Random Forest, stratified 80/20 holdout, 5-fold CV on training data, macro precision/recall/F1, accuracy, confusion matrix and top-three class ranking. CI trains the default crop model and verifies the generated artifact manifest and checksum.
 
-**Status:** Pipeline and tests implemented. Run the full default training job, review metrics and document limitations before marking the model evaluated.
+**Status:** Training pipeline, artifact validation and API integration are implemented and CI-tested. Agronomic validity is not established: the benchmark is not verified Nepal farm-level data, and the class scores are uncalibrated. Model-domain validation and independent local evaluation remain open.
 
 ## Phase 4 - Price model
 
-Train and evaluate a seven-day forecast for selected vegetables using lag and calendar features. Use chronological splits and compare with a previous-observation baseline. Avoid leakage.
+Train and evaluate selected vegetables using lag and calendar features, chronological splits and a previous-observation baseline. Forecasting is recursive for up to seven future calendar days.
 
-**Status:** Model pipeline, chronological one-step backtest, recursive seven-day inference, training command and tests implemented. Run the full training command and review model-vs-baseline metrics before accepting forecast quality. The available price data is historical through 2021-05-13.
+**Status:** Model pipeline, chronological one-step backtest, recursive seven-day inference, training command and tests are implemented. CI now executes the full multi-commodity training script for all selected Kalimati grades and saves evaluation metrics as a workflow artifact. Review model-vs-baseline metrics and add a genuine seven-day rolling-origin backtest before accepting forecast quality. Available selected price history ends on 2021-05-13.
 
 ## Phase 5 - Backend and database
 
 Build the API, PostgreSQL schema/migrations, authentication, recommendation history and admin upload/evaluation tools.
 
-**Status:** PostgreSQL foundation merged in PR #12 and authentication merged in PR #13. The crop recommendation endpoint is implemented on `feature/crop-recommendation-api`: validated soil/weather input, verified trained artifact, top-three model ranking, persisted farmer request and model provenance. Recommendation history retrieval, email ownership verification, password reset, CSV ingestion and price APIs remain pending. Model evaluation quality must still be reviewed; API availability does not certify agronomic accuracy.
+**Status:** PostgreSQL foundation merged in PR #12, authentication in PR #13, and authenticated crop recommendation endpoint in PR #14. The endpoint validates soil/weather input, verifies the trained artifact, returns top-three rankings and persists each farmer's request and model provenance. Recommendation history retrieval, email ownership verification, password reset, CSV ingestion, vegetable price APIs and admin model-management APIs remain pending. API availability does not certify agronomic accuracy.
 
 ## Phase 6 - Frontend
 
 Build React pages for crop inputs, results, price history/forecast, login, history and admin. Add English/Nepali labels and useful loading/error states.
 
-**Status:** Not implemented.
+**Status:** Not implemented. No frontend source directory is currently present.
 
 ## Phase 7 - Integration and deployment
 
 Connect the UI, API, database and models. Test authorization, invalid inputs, missing data and performance. Deploy and document setup.
 
-**Status:** Not implemented.
+**Status:** Not implemented. The repository currently has no production deployment configuration.
 
 ## Phase 8 - FYP documentation and final release
 
 Prepare SRS, UML/DFD/ERD, model report, test report, user/deployment guide, APA final report and presentation. Use actual measured results and known limitations.
 
 **Status:** Pending.
+
+## Known release blockers
+
+- Daily Kalimati price data is historical and ends on 2021-05-13; do not present forecasts as current market guidance.
+- The crop benchmark is not verified Nepal-specific field data.
+- The price model has not yet passed a seven-day rolling-origin evaluation across all supported commodities.
+- Frontend, farmer recommendation history, price endpoints, CSV import, email verification, password reset, admin management and deployment are not implemented.
+- Public production launch requires operational controls including rate limiting, account recovery, secret management, HTTPS, backups and monitoring.
 
 ## GitHub routine
 

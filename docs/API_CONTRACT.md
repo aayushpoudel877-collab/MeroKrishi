@@ -1,74 +1,66 @@
-# API Routes
+# API contract and implementation status
 
-These routes are planned for the app. Listing a route here does not mean it has been built yet. The API uses `/api/v1`; request and response bodies are JSON except for CSV uploads. Dates use ISO 8601. Prices are shown in NPR/kg after checking the source units; record any conversion.
+The API base path is `/api/v1`. This document distinguishes routes that exist today from planned routes; a planned route must not be treated as implemented. Request and response bodies use JSON. Dates use ISO 8601. Price units are NPR/kg only after the source unit has been checked.
 
-## System
+## Implemented routes
+
+| Method | Full path | Access | Status |
+|---|---|---|---|
+| GET | `/api/v1/health` | Public | Implemented liveness check |
+| GET | `/api/v1/health/ready` | Public | Implemented database readiness check |
+| POST | `/api/v1/auth/register` | Public | Implemented farmer registration |
+| POST | `/api/v1/auth/login` | Public | Implemented bearer-token login |
+| GET | `/api/v1/auth/me` | Authenticated | Implemented safe profile |
+| GET | `/api/v1/admin/access-check` | Admin | Implemented authorization check |
+| POST | `/api/v1/crop/recommendations` | Authenticated | Implemented persisted crop recommendation |
+
+## Planned routes (not implemented)
 
 | Method | Full path | Access | Requirement |
 |---|---|---|---|
-| GET | `/api/v1/health` | Public | Operational check |
-
-## Authentication and farmer functions
-
-| Method | Full path | Access | Requirement |
-|---|---|---|---|
-| POST | `/api/v1/auth/register` | Public | FR1 |
-| POST | `/api/v1/auth/login` | Public | FR1 |
-| POST | `/api/v1/auth/logout` | Authenticated | FR1 |
-| POST | `/api/v1/crop/recommend` | Authenticated | FR2, FR3 |
+| POST | `/api/v1/auth/logout` | Authenticated | Token revocation is not implemented |
+| GET | `/api/v1/history/recommendations` | Authenticated | FR6 |
 | GET | `/api/v1/prices/vegetables` | Public | FR4 |
 | GET | `/api/v1/prices/{vegetable}/history` | Public | FR4 |
 | GET | `/api/v1/prices/{vegetable}/forecast` | Public | FR5 |
-| GET | `/api/v1/history/recommendations` | Authenticated | FR6 |
-
-## Administrator functions
-
-| Method | Full path | Access | Requirement |
-|---|---|---|---|
 | POST | `/api/v1/admin/prices/upload` | Admin | FR8 |
 | POST | `/api/v1/admin/models/retrain` | Admin | FR9 |
 | GET | `/api/v1/admin/models/evaluations` | Admin | FR9 |
 
-FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. The crop recommendation must still accept manual weather inputs.
+FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. Crop recommendations must continue to accept manual weather inputs.
 
 ## Crop recommendation request
+
+`POST /api/v1/crop/recommendations` requires an `Authorization: Bearer <token>` header.
 
 ```json
 {
   "nitrogen": 90,
   "phosphorus": 42,
   "potassium": 43,
-  "ph": 6.5,
   "temperature": 25.5,
   "humidity": 80,
+  "ph": 6.5,
   "rainfall": 200
 }
 ```
 
-The values above illustrate the shape only; they are not approved universal agronomic ranges. Phase 2 must document dataset units and training-domain limits before API range validation is finalized.
+All seven fields are required. Unknown fields, out-of-range values, NaN and infinity are rejected with HTTP 422. Numeric ranges are API input guards, not agronomic recommendations. N/P/K use the same scale as the source benchmark; confirm units with the soil-testing method before using field measurements.
 
-## Crop response
+## Crop recommendation response
 
-```json
-{
-  "recommendations": [
-    {"crop": "example-crop", "score": 0.0}
-  ],
-  "model_version": "candidate-version",
-  "notice": "Model scores are estimates and are not a guarantee of suitability."
-}
-```
+A successful request returns HTTP 201 and includes the saved record ID, submitted measurements, up to three ranked crop labels, uncalibrated model scores, model version, dataset SHA-256 and creation timestamp.
 
-The example crop and score are placeholders, not a prediction. The implementation returns up to three ranked classes. Scores derived from Random Forest class probabilities must not be described as calibrated confidence unless calibration is evaluated.
+The Random Forest scores are not calibrated probabilities of crop success, yield estimates or guarantees of suitability. The source benchmark is not verified Nepal-specific farm-level data. Results are preliminary decision support and require local agronomic validation.
 
-## Price forecast response
+## Price forecast contract (planned)
 
-Each forecast point contains `date`, `predicted_price_npr_per_kg`, `vegetable`, `forecast_horizon_days` and `model_version`. The endpoint returns up to seven future daily points when the selected commodity has sufficient valid history. If the data is insufficient, it returns a clear error rather than fabricated values.
+Each future forecast point is intended to contain `date`, `predicted_price_npr_per_kg` and `forecast_horizon_days`, with model and source provenance at run level. The endpoint must return up to seven future daily points only when the selected commodity has sufficient valid history. No API currently exposes price history or forecasts.
 
-## CSV upload
+## CSV upload (planned)
 
-The admin upload accepts a CSV file with the normalized columns documented in `DATA_DICTIONARY.md`. The upload must be previewed/validated before import, reject malformed rows with row-level errors, and avoid silently overwriting existing observations.
+The future admin upload must accept only documented normalized columns, preview and validate before import, reject malformed rows with row-level errors, preserve provenance and avoid silently overwriting existing observations.
 
 ## Common errors
 
-Use appropriate HTTP status codes and a stable JSON shape, e.g. `{"detail":"Readable explanation","code":"VALIDATION_ERROR"}`. Never expose stack traces, secrets or filesystem paths to clients.
+Implemented authentication uses HTTP 401 for missing/invalid credentials and HTTP 403 for insufficient role. Crop input validation uses HTTP 422. An unavailable or invalid crop model returns HTTP 503. Never expose stack traces, secrets, password hashes or filesystem paths to clients.

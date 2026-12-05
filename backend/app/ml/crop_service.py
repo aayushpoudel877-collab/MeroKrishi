@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from dataclasses import dataclass
 from functools import lru_cache
@@ -28,6 +29,7 @@ class CropModelBundle:
     dataset_sha256: str
     metrics: dict[str, Any]
     artifact_path: str
+    feature_ranges: dict[str, tuple[float, float]]
 
 
 def _sha256_file(path: Path) -> str:
@@ -49,6 +51,7 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
         version = manifest["version"]
         metrics = manifest["metrics"]
         feature_order = manifest["feature_order"]
+        raw_feature_ranges = manifest.get("feature_ranges")
         if manifest.get("model_type") != "crop":
             raise ValueError("Artifact manifest is not for a crop model")
         if feature_order != FEATURES:
@@ -73,6 +76,24 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
             raise ValueError("Crop model was trained with a different feature order")
         if len(model.classes_) < 2:
             raise ValueError("Crop model must contain at least two crop classes")
+        if not isinstance(raw_feature_ranges, dict) or set(raw_feature_ranges) != set(FEATURES):
+            raise ValueError("Crop model feature ranges do not match the API contract")
+        feature_ranges: dict[str, tuple[float, float]] = {}
+        for feature in FEATURES:
+            bounds = raw_feature_ranges[feature]
+            if (
+                not isinstance(bounds, list)
+                or len(bounds) != 2
+                or not all(
+                    isinstance(value, (int, float)) and not isinstance(value, bool)
+                    for value in bounds
+                )
+            ):
+                raise ValueError(f"Crop model feature range is invalid for {feature}")
+            lower, upper = float(bounds[0]), float(bounds[1])
+            if not math.isfinite(lower) or not math.isfinite(upper) or lower > upper:
+                raise ValueError(f"Crop model feature range is invalid for {feature}")
+            feature_ranges[feature] = (lower, upper)
         if not isinstance(metrics, dict):
             raise TypeError("Crop model metrics are missing or have an invalid type")
     except Exception as exc:
@@ -83,6 +104,7 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
         dataset_sha256=dataset_hash,
         metrics=metrics,
         artifact_path=str(artifact),
+        feature_ranges=feature_ranges,
     )
 
 
