@@ -1,5 +1,6 @@
 """Authenticated farmer recommendation-history endpoints."""
 
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -36,7 +37,7 @@ class RecommendationHistoryItem(BaseModel):
     recommendations: list[CropRecommendationItem]
     model_version: str | None
     dataset_sha256: str | None
-    created_at: object
+    created_at: datetime
 
 
 class RecommendationHistoryPage(BaseModel):
