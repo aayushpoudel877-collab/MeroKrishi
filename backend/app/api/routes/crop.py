@@ -100,13 +100,23 @@ def create_crop_recommendation(
         "rainfall": payload.rainfall,
     }
     model_input = {feature: feature_values[feature] for feature in FEATURES}
+    input_names = {
+        "N": "nitrogen",
+        "P": "phosphorus",
+        "K": "potassium",
+        "temperature": "temperature",
+        "humidity": "humidity",
+        "ph": "ph",
+        "rainfall": "rainfall",
+    }
     for feature, value in model_input.items():
         lower, upper = bundle.feature_ranges[feature]
         if not lower <= value <= upper:
+            input_name = input_names[feature]
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=(
-                    f"{feature} is outside the model training-data range "
+                    f"{input_name} is outside the model training-data range "
                     f"({lower:g} to {upper:g}). Use measurements within the "
                     "documented training domain."
                 ),
