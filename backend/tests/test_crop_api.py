@@ -182,6 +182,31 @@ def test_crop_recommendation_rejects_out_of_range_inputs(crop_api, field, value)
     assert response.status_code == 422
 
 
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("nitrogen", float("nan")),
+        ("phosphorus", float("inf")),
+        ("potassium", float("-inf")),
+        ("temperature", float("nan")),
+        ("humidity", float("inf")),
+        ("ph", float("nan")),
+        ("rainfall", float("inf")),
+    ],
+)
+def test_crop_recommendation_rejects_non_finite_inputs(crop_api, field, value) -> None:
+    client, _session, token, _bundle = crop_api
+    invalid_input = {**VALID_INPUT, field: value}
+
+    response = client.post(
+        "/api/v1/crop/recommendations",
+        json=invalid_input,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+
 def test_crop_recommendation_rejects_unknown_fields(crop_api) -> None:
     client, _session, token, _bundle = crop_api
     invalid_input = {**VALID_INPUT, "role": "admin"}
