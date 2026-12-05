@@ -27,6 +27,7 @@ class CropModelBundle:
     version: str
     dataset_sha256: str
     metrics: dict[str, Any]
+    artifact_path: str
 
 
 def _sha256_file(path: Path) -> str:
@@ -77,6 +78,7 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
         version=version,
         dataset_sha256=dataset_hash,
         metrics=metrics,
+        artifact_path=str(artifact),
     )
 
 
