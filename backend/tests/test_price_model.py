@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,6 +11,7 @@ from app.ml.price_model import (
     PreviousObservationBaselineRegressor,
     build_price_features,
     forecast_price,
+    save_price_training_result,
     train_price_model,
 )
 
@@ -74,6 +76,19 @@ def test_forecast_rejects_horizon_over_seven_days() -> None:
 
     with pytest.raises(ValueError, match="horizon"):
         forecast_price(result.model, series, horizon=8)
+
+
+
+def test_selected_price_model_artifact_can_be_saved_and_reloaded(tmp_path: Path) -> None:
+    series = _sample_series()
+    result = train_price_model(series, n_estimators=10)
+
+    save_price_training_result(result, tmp_path, "Test Commodity")
+    loaded_model = joblib.load(tmp_path / "test-commodity.joblib")
+    forecast = forecast_price(loaded_model, series, horizon=7)
+
+    assert len(forecast) == 7
+    assert (tmp_path / "test-commodity_metrics.json").is_file()
 
 
 def test_model_runs_on_committed_kalimati_commodity() -> None:
