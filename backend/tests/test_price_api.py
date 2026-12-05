@@ -3,6 +3,7 @@
 from collections.abc import Generator
 from datetime import date, timedelta
 from decimal import Decimal
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
