@@ -3,6 +3,7 @@
 from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -19,15 +20,6 @@ VALID_RECOMMENDATIONS = [
     {"crop": "maize", "score": 0.7},
     {"crop": "lentil", "score": 0.6},
 ]
-
-
-def test_history_placeholder() -> None:
-    """Keep module import valid; endpoint behavior is covered below."""
-    assert len(VALID_RECOMMENDATIONS) == 3
-
-
-# Fixture and integration tests are intentionally database-isolated.
-import pytest
 
 
 @pytest.fixture()
