@@ -42,7 +42,7 @@ Train and evaluate selected vegetables using lag and calendar features, chronolo
 
 Build the API, PostgreSQL schema/migrations, authentication, recommendation history and admin upload/evaluation tools.
 
-**Status:** PostgreSQL foundation merged in PR #12, authentication in PR #13, and authenticated crop recommendation endpoint in PR #14. The endpoint validates soil/weather input, verifies the trained artifact, returns top-three rankings and persists each farmer's request and model provenance. Recommendation history retrieval, email ownership verification, password reset, CSV ingestion, vegetable price APIs and admin model-management APIs remain pending. API availability does not certify agronomic accuracy.
+**Status:** PostgreSQL foundation merged in PR #12, authentication in PR #13, and authenticated crop recommendation endpoint in PR #14. The authenticated, owner-scoped, paginated recommendation-history endpoint is now implemented on `phase5/recommendation-history-api`, with tests for authentication, account isolation, ordering and pagination; it remains subject to CI and PR review before merge. Price history/forecast APIs, current price-data ingestion, email ownership verification, password reset and admin model-management APIs remain pending. API availability does not certify agronomic accuracy.
 
 ## Phase 6 - Frontend
 
@@ -67,7 +67,7 @@ Prepare SRS, UML/DFD/ERD, model report, test report, user/deployment guide, APA 
 - Daily Kalimati price data is historical and ends on 2021-05-13; do not present forecasts as current market guidance.
 - The crop benchmark is not verified Nepal-specific field data.
 - The price model has not yet passed a seven-day rolling-origin evaluation across all supported commodities.
-- Frontend, farmer recommendation history, price endpoints, CSV import, email verification, password reset, admin management and deployment are not implemented.
+- Frontend, price endpoints, CSV import, email verification, password reset, admin management and deployment are not implemented.
 - Public production launch requires operational controls including rate limiting, account recovery, secret management, HTTPS, backups and monitoring.
 
 ## GitHub routine
