@@ -7,6 +7,7 @@ import pytest
 from app.ml.datasets import load_price_dataset, prepare_price_series
 from app.ml.price_model import (
     FEATURE_COLUMNS,
+    PreviousObservationBaselineRegressor,
     build_price_features,
     forecast_price,
     train_price_model,
@@ -45,6 +46,26 @@ def test_price_model_trains_and_forecasts_seven_future_days() -> None:
     assert result.metrics["test"]["mae_npr_per_kg"] >= 0
     assert result.metrics["previous_observation_baseline_test"]["mae_npr_per_kg"] >= 0
     assert result.metrics["split"]["method"] == "chronological 70/15/15"
+    assert result.metrics["selected_model"] in {
+        "random_forest",
+        "previous_observation_baseline",
+    }
+    expected_test_mae = result.metrics[
+        "random_forest_test"
+        if result.metrics["selected_model"] == "random_forest"
+        else "previous_observation_baseline_test"
+    ]["mae_npr_per_kg"]
+    assert result.metrics["test"]["mae_npr_per_kg"] == pytest.approx(expected_test_mae)
+
+
+
+def test_previous_observation_baseline_repeats_latest_observation() -> None:
+    model = PreviousObservationBaselineRegressor()
+    features = pd.DataFrame({"lag_1": [12.5, 18.0, 21.25]})
+
+    predictions = model.predict(features)
+
+    assert predictions.tolist() == [12.5, 18.0, 21.25]
 
 
 def test_forecast_rejects_horizon_over_seven_days() -> None:
