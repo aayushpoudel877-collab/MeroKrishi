@@ -190,13 +190,13 @@ def test_crop_recommendation_rejects_out_of_range_inputs(crop_api, field, value)
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("nitrogen", float("nan")),
-        ("phosphorus", float("inf")),
-        ("potassium", float("-inf")),
-        ("temperature", float("nan")),
-        ("humidity", float("inf")),
-        ("ph", float("nan")),
-        ("rainfall", float("inf")),
+        ("nitrogen", "NaN"),
+        ("phosphorus", "Infinity"),
+        ("potassium", "-Infinity"),
+        ("temperature", "NaN"),
+        ("humidity", "Infinity"),
+        ("ph", "NaN"),
+        ("rainfall", "Infinity"),
     ],
 )
 def test_crop_recommendation_rejects_non_finite_inputs(crop_api, field, value) -> None:
