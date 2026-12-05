@@ -51,7 +51,7 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
         version = manifest["version"]
         metrics = manifest["metrics"]
         feature_order = manifest["feature_order"]
-        raw_feature_ranges = manifest["feature_ranges"]
+        raw_feature_ranges = manifest.get("feature_ranges")
         if manifest.get("model_type") != "crop":
             raise ValueError("Artifact manifest is not for a crop model")
         if feature_order != FEATURES:
