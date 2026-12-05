@@ -60,6 +60,10 @@ def crop_api(monkeypatch) -> Generator[tuple[TestClient, Session, str, CropModel
         dataset_sha256="a" * 64,
         metrics=trained.metrics,
         artifact_path="test-artifact.joblib",
+        feature_ranges={
+            feature: (float(dataset[feature].min()), float(dataset[feature].max()))
+            for feature in ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
+        },
     )
     token, _ = create_access_token(user.id)
 
@@ -206,6 +210,36 @@ def test_crop_recommendation_rejects_non_finite_inputs(crop_api, field, value) -
     )
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("nitrogen", 141),
+        ("phosphorus", 4),
+        ("potassium", 206),
+        ("temperature", 50),
+        ("humidity", 10),
+        ("ph", 10),
+        ("rainfall", 300),
+    ],
+)
+def test_crop_recommendation_rejects_values_outside_training_domain(
+    crop_api,
+    field: str,
+    value: float,
+) -> None:
+    client, _session, token, _bundle = crop_api
+    out_of_domain_input = {**VALID_INPUT, field: value}
+
+    response = client.post(
+        "/api/v1/crop/recommendations",
+        json=out_of_domain_input,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+    assert field in response.json()["detail"]
 
 def test_crop_recommendation_rejects_unknown_fields(crop_api) -> None:
     client, _session, token, _bundle = crop_api
