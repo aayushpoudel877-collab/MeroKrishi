@@ -39,7 +39,7 @@ def test_parse_normalized_csv_and_calculate_source_hash() -> None:
     assert len(digest) == 64
     assert rows[0]["commodity"] == "Tomato Big(Nepali)"
     assert rows[0]["unit"] == "NPR/kg"
-    assert rows[0]["average_price"] == Decimal("15")
+    assert rows[0]["average_price"] == Decimal(15)
 
 
 @pytest.mark.parametrize(
