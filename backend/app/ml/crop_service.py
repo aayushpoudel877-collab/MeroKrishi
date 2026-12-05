@@ -57,6 +57,10 @@ def _load_bundle_cached(artifact_path: str, manifest_path: str) -> CropModelBund
             raise ValueError("Crop model version is invalid")
         if not isinstance(dataset_hash, str) or len(dataset_hash) != 64:
             raise ValueError("Crop model dataset hash is invalid")
+        if not isinstance(expected_artifact_hash, str) or len(expected_artifact_hash) != 64:
+            raise ValueError("Crop model artifact checksum is invalid")
+        if version != f"crop-rf-{expected_artifact_hash[:12]}":
+            raise ValueError("Crop model version does not match its artifact checksum")
         if _sha256_file(artifact) != expected_artifact_hash:
             raise ValueError("Crop model artifact checksum does not match its manifest")
         model = joblib.load(artifact)
