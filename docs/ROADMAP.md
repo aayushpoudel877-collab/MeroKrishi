@@ -28,7 +28,7 @@ Validation code, provenance notes and a data quality report are included. The ye
 
 ## Phase 3 - Crop model
 
-The training code includes a Decision Tree baseline, Random Forest, stratified 80/20 holdout, 5-fold CV on training data, macro precision/recall/F1, accuracy, confusion matrix and top-three class ranking. CI trains the default crop model and verifies the generated artifact manifest and checksum.
+The training code includes a Decision Tree baseline, Random Forest, stratified 80/20 holdout, 5-fold CV on training data, macro precision/recall/F1, accuracy, confusion matrix and top-three class ranking. CI trains the default crop model, verifies the generated artifact manifest and checksum, and uploads the crop metrics/manifest for review.
 
 **Status:** Training pipeline, artifact validation and API integration are implemented and CI-tested. Agronomic validity is not established: the benchmark is not verified Nepal farm-level data, and the class scores are uncalibrated. Model-domain validation and independent local evaluation remain open.
 
