@@ -14,6 +14,15 @@ Before importing a file:
 
 The existing committed Kalimati selected dataset is historical and ends on 2021-05-13. Do not use it to represent today's prices. The forecast endpoint will refuse to forecast when the latest observation is more than 30 days old.
 
+## 1A. Current official source and historical extensions
+
+- **Official daily board list:** [Kalimati Fruits and Vegetable Market Development Board — collected daily wholesale prices](https://kalimatimarket.gov.np/price). The official page displays its market date, commodity, unit, minimum, maximum and average. The board's current publication is a valid primary source for a dated daily import, but it includes non-kilogram units (for example, per-dozen or per-piece); import only the rows explicitly measured per kilogram unless a separately documented conversion is justified.
+- **Official price-history interface:** [Kalimati price history](https://kalimatimarket.gov.np/price-history) provides from/to date and commodity selection and describes a six-month trend view. Its page does not expose a documented bulk CSV export contract in the public page content. Do not build an undocumented scraper or assume a public API until its request contract and permission are confirmed.
+- **Monthly historical extension:** [Open Data Nepal — Kalimati annual books, monthly prices and arrivals, FY 2078/79–2080/81 (2021/22–2023/24)](https://opendatanepal.com/dataset/kalimati-market-annual-books-monthly-prices-and-arrivals-of-fruits-and-vegetables-fy-2078-/3a63af3e-c850-40c9-ae28-022d6388d17d). This includes a separate CSV resource for monthly wholesale prices. It is useful for monthly trend research, but monthly averages are not daily min/max/average observations and must not be loaded into the daily `price_records` table. Model it separately if monthly forecasting is approved.
+- **Secondary daily re-publications:** treat any third-party mirror or scraped archive as a secondary source. Verify each file's provenance, date coverage, units, duplicate policy, missingness and license against the official board before importing.
+
+The official board page was reviewed on 2026-12-05. A current one-day price bulletin does not by itself provide enough history for forecasting; the API requires at least 30 valid observations and disables forecasts from data older than 30 days.
+
 ## 2. CSV schema
 
 Use UTF-8 CSV with this header:
