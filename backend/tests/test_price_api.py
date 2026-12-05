@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
-from app.db.models import PriceRecord, User
+from app.db.models import AuditLog, PriceRecord, User
 from app.db.session import get_db
 from app.main import app
 
@@ -166,6 +166,7 @@ def test_price_csv_upload_requires_admin_and_is_idempotent(price_api) -> None:
     assert second.json()["rows_inserted"] == 0
     assert second.json()["rows_unchanged"] == 1
     assert session.query(PriceRecord).filter_by(commodity="Potato").count() == 1
+    assert session.query(AuditLog).filter_by(action="price_csv_import").count() == 2
 
 
 def test_price_csv_upload_rejects_invalid_file_without_partial_import(price_api) -> None:
