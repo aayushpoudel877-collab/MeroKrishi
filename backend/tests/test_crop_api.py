@@ -1,6 +1,7 @@
 """Crop recommendation API integration tests."""
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +18,7 @@ from app.ml.crop_model import train_crop_model
 from app.ml.crop_service import CropModelBundle, get_crop_model
 from app.ml.datasets import load_crop_dataset
 
-ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]
 VALID_INPUT = {
     "nitrogen": 90,
     "phosphorus": 42,
@@ -30,7 +31,8 @@ VALID_INPUT = {
 
 
 @pytest.fixture()
-def crop_api() -> Generator[tuple[TestClient, Session, str, CropModelBundle], None, None]:
+def crop_api(monkeypatch) -> Generator[tuple[TestClient, Session, str, CropModelBundle], None, None]:
+    monkeypatch.setenv("MEROKRISHI_JWT_SECRET", "test-secret-with-more-than-thirty-two-bytes")
     engine = create_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
