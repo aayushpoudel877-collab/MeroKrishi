@@ -1,7 +1,7 @@
 """Tests for authenticated, owner-scoped crop recommendation history."""
 
 from collections.abc import Generator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -60,7 +60,7 @@ def history_api(monkeypatch) -> Generator[tuple[TestClient, Session, str], None,
     session.refresh(other_farmer)
     session.refresh(version)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for index in range(3):
         session.add(
             CropRecommendation(
