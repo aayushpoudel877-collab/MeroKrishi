@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_roles
-from app.db.models import AuditLog, User
+from app.db.models import User
 from app.db.session import get_db
 from app.services.price_ingestion import PriceImportError, import_price_csv
 
@@ -42,26 +42,12 @@ async def upload_price_csv(
             content,
             source_name=source_name,
             source_url=source_url,
+            actor_user_id=user.id,
         )
     except PriceImportError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    db.add(
-        AuditLog(
-            user_id=user.id,
-            action="price_csv_import",
-            resource_type="price_records",
-            resource_id=result.source_sha256[:16],
-            details={
-                "source_name": result.source_name,
-                "source_sha256": result.source_sha256,
-                "rows_seen": result.rows_seen,
-                "rows_inserted": result.rows_inserted,
-                "rows_unchanged": result.rows_unchanged,
-            },
-        )
-    )
-    db.commit()
+
     return {
         "status": "imported",
         "source_sha256": result.source_sha256,
