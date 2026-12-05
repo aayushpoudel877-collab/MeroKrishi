@@ -1,6 +1,6 @@
 """Public Kalimati vegetable price history and guarded forecast endpoints."""
 
-from datetime import date, timedelta, timezone
+from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import re
