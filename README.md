@@ -92,7 +92,7 @@ From `backend/`:
 python -m scripts.train_crop_model
 ```
 
-The training command writes the model, evaluation JSON and checksummed manifest to `backend/artifacts/`. The API verifies the manifest, dataset hash, artifact checksum and feature order before loading the model. Generated artifacts are not committed; retrain after cloning before using the crop recommendation endpoint. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
+The training command writes the model, evaluation JSON and checksummed manifest to `backend/artifacts/`. The API verifies the manifest, dataset hash, artifact checksum, feature order and observed training-domain ranges before loading the model. Generated artifacts are not committed; retrain after cloning before using the crop recommendation endpoint. The evaluation uses a stratified 80/20 holdout, 5-fold cross-validation on the training portion, and a Decision Tree baseline.
 
 ## Run checks
 
