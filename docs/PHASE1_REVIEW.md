@@ -32,7 +32,7 @@ The crop dataset is a public research benchmark and is not verified Nepal-specif
 - Crop Random Forest training pipeline with Decision Tree baseline, stratified holdout, cross-validation and top-three ranking.
 - Checksummed crop model manifest with feature-order and training-domain validation.
 - Authenticated crop recommendation endpoint that validates inputs, rejects values outside the model's observed training range, persists the result and records model provenance.
-- Price Random Forest pipeline with lag/calendar features, chronological one-step backtest, previous-observation baseline and recursive seven-day inference.
+- Price forecasting pipeline with lag/calendar features, chronological one-step backtest, Random Forest candidate, previous-observation baseline, validation-only model selection and recursive seven-day inference.
 - CI trains and verifies the crop artifact, trains price models for all four selected Kalimati grades, runs the tests and prepares the source archive.
 - The current main-branch CI baseline has passed 69 tests before the latest audit changes; the audit branch adds further edge-case tests and will be validated separately.
 
