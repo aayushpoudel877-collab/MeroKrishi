@@ -49,7 +49,7 @@ The Open Data Nepal portal displays a general CC BY 4.0 notice. Confirm the spec
 ## Resource catalog and reproducible cleaning
 
 - [Resource catalog](RESOURCE_CATALOG.md): Nepal soil/crop APIs, market data, weather and licensing notes.
-- [Data and model preparation plan](../docs/ML_DATA_AND_TRAINING_PLAN.md): candidate algorithms, validation, leakage prevention and next steps.
+- [ML plan](../docs/ML_PLAN.md): features, splits, baselines and how models are selected.
 - [Processed data folder](processed/README.md): generated outputs and integrity report.
 
 Run from `backend/` to prepare a cleaned kg-only Kalimati series while preserving raw parts:
