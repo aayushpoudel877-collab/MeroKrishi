@@ -40,6 +40,8 @@ async function main() {
     await page.locator('.rankings li').nth(2).waitFor();
     assert.equal(await page.locator('.rankings li').count(), 3);
     await page.screenshot({ path: 'demo-screenshots/crop-advice.png', fullPage: true });
+    await page.getByLabel('Soil pH', { exact: true }).fill('6.6');
+    assert.equal(await page.locator('.rankings li').count(), 0);
     await page.getByRole('button', { name: 'My history' }).click();
     await page.locator('.history-item').waitFor();
     const revoke = page.waitForResponse(response => response.url().endsWith('/auth/logout'));
@@ -56,7 +58,7 @@ async function main() {
       name: 'browser-fixture.csv',
       mimeType: 'text/csv',
       buffer: Buffer.from(
-        'commodity,date,unit,minimum_npr,maximum_npr,average_npr\nBrowser Fixture,2020-01-02,kg,10,20,15\n',
+        'commodity,date,unit,minimum_npr,maximum_npr,average_npr\nBrowser/Fixture,2020-01-02,kg,10,20,15\n',
       ),
     });
     await page.getByLabel('Source name').fill('Isolated browser test fixture');
@@ -64,6 +66,12 @@ async function main() {
     await page.getByRole('status').filter({ hasText: 'Imported 1' }).waitFor();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('heading', { name: '7-day price outlook' }).waitFor();
+    await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
+    await page.getByLabel('Vegetable').selectOption({ label: 'Browser/Fixture' });
+    await page.locator('canvas').waitFor();
+    await page.getByText('Price observations and sources', { exact: true }).click();
+    await page.getByText('Isolated browser test fixture', { exact: true }).waitFor();
+    await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'नेपाली' }).click();
     await page.getByRole('heading', { name: 'बजार मूल्य' }).waitFor();

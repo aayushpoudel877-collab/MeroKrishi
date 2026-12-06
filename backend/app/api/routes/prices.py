@@ -75,6 +75,7 @@ def list_vegetables(
     )
 
 
+@router.get("/history", response_model=PriceHistoryResponse)
 @router.get("/{commodity}/history", response_model=PriceHistoryResponse)
 def get_price_history(
     commodity: str,
@@ -146,6 +147,7 @@ def get_price_history(
     )
 
 
+@router.get("/forecast", response_model=PriceForecastResponse)
 @router.get("/{commodity}/forecast", response_model=PriceForecastResponse)
 def forecast_vegetable_price(
     commodity: str,
