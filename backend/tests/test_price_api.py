@@ -131,6 +131,40 @@ def test_forecast_returns_limited_baseline_points_and_persists_run(price_api) ->
     assert session.query(PriceRecord).count() == 65
 
 
+
+def test_forecast_versions_are_distinct_across_commodity_grades(price_api) -> None:
+    """Distinct price histories must not share one model version."""
+    client, session, _farmer_token, _admin_token = price_api
+    today = date.today()
+    for index in range(35):
+        session.add(
+            PriceRecord(
+                commodity="Tomato Big(Nepali)",
+                grade="Grade A",
+                market="Kalimati",
+                observed_on=today - timedelta(days=34 - index),
+                unit="NPR/kg",
+                minimum_price=Decimal(60),
+                maximum_price=Decimal(70),
+                average_price=Decimal(65),
+                source_name="graded test source",
+            )
+        )
+    session.commit()
+
+    base = client.get("/api/v1/prices/Tomato%20Big%28Nepali%29/forecast?horizon=1")
+    graded = client.get(
+        "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast?grade=Grade%20A&horizon=1"
+    )
+
+    assert base.status_code == 200
+    assert graded.status_code == 200
+    assert base.json()["model_version"] != graded.json()["model_version"]
+    assert base.json()["dataset_sha256"] != graded.json()["dataset_sha256"]
+    assert base.json()["items"][0]["predicted_price_npr_per_kg"] == "43.4000"
+    assert graded.json()["items"][0]["predicted_price_npr_per_kg"] == "65.0000"
+
+
 def test_forecast_refuses_stale_historical_data(price_api) -> None:
     client, _session, _farmer_token, _admin_token = price_api
 
