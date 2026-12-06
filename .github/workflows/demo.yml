@@ -38,6 +38,17 @@ jobs:
           name: demo-screenshots
           path: demo-screenshots/
           if-no-files-found: error
+      - name: Export editable report and presentation drafts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fyp-docs"
+          "$RUNNER_TEMP/fyp-docs/bin/pip" install python-docx python-pptx
+          "$RUNNER_TEMP/fyp-docs/bin/python" docs/export_submission.py
+      - name: Save editable FYP drafts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fyp-submission-drafts
+          path: fyp-submission/
+          if-no-files-found: error
       - name: Inspect service logs on failure
         if: failure()
         run: docker compose -f compose.demo.yml logs --no-color
