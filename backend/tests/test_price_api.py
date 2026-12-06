@@ -311,3 +311,26 @@ def test_invalid_csv_parser_input_returns_422(price_api, row) -> None:
 
     assert response.status_code == 422
     assert session.query(PriceRecord).count() == before
+
+
+def test_imported_names_with_slashes_are_available_by_query(price_api) -> None:
+    client, _session, _farmer_token, admin_token = price_api
+    commodity = "Local/Hybrid & Fresh"
+    rows = "".join(
+        f"{commodity},{date.today() - timedelta(days=day)},kg,10,20,15\n"
+        for day in range(30)
+    )
+    imported = client.post(
+        "/api/v1/admin/prices/upload",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        files={"file": ("prices.csv", (CSV_HEADER + rows).encode(), "text/csv")},
+    )
+
+    assert imported.status_code == 201
+    history = client.get("/api/v1/prices/history", params={"commodity": commodity})
+    forecast = client.get("/api/v1/prices/forecast", params={"commodity": commodity})
+    assert history.status_code == 200
+    assert history.json()["total"] == 30
+    assert history.json()["items"][0]["commodity"] == commodity
+    assert forecast.status_code == 200
+    assert len(forecast.json()["items"]) == 7

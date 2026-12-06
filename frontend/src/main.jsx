@@ -101,6 +101,12 @@ function Rankings({ item, tr }) {
 
 function Crop({ tr, request }) {
   const [values, setValues] = useState({});
+
+  function updateValues(next) {
+    setValues(next);
+    setResult(null);
+    setError('');
+  }
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -126,11 +132,11 @@ function Crop({ tr, request }) {
       <p>{tr('Use N, P and K values on the same scale as the training dataset.', 'तालिम डेटाकै मापनमा N, P र K का मान राख्नुहोस्।')}</p>
       <form className="stack" onSubmit={submit}>
         <div className="fields">{fields.map(([key, en, ne]) => <label key={key}>{tr(en, ne)}
-          <input type="number" step="any" required value={values[key] ?? ''} onChange={event => setValues({ ...values, [key]: event.target.value })} />
+          <input type="number" step="any" required disabled={busy} value={values[key] ?? ''} onChange={event => updateValues({ ...values, [key]: event.target.value })} />
         </label>)}</div>
         <div className="actions">
           <button disabled={busy}>{tr('Recommend crops', 'बाली सिफारिस हेर्नुहोस्')}</button>
-          <button type="button" className="secondary" onClick={() => setValues(Object.fromEntries(fields.map(([key, , , value]) => [key, value])))}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => updateValues(Object.fromEntries(fields.map(([key, , , value]) => [key, value])))}>
             {tr('Fill demo values', 'नमुना मान राख्नुहोस्')}
           </button>
         </div>
@@ -282,8 +288,7 @@ function PriceSeries({ item, tr }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [range, setRange] = useState({ offset: 0, from: '', to: '' });
-  const path = '/prices/' + encodeURIComponent(item.commodity);
-  const identity = new URLSearchParams({ grade: item.grade, market: item.market }).toString();
+  const identity = new URLSearchParams({ commodity: item.commodity, grade: item.grade, market: item.market }).toString();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -293,16 +298,16 @@ function PriceSeries({ item, tr }) {
     query.set('limit', '30');
     if (range.from) query.set('start_date', range.from);
     if (range.to) query.set('end_date', range.to);
-    api(path + '/history?' + query, { signal: controller.signal })
+    api('/prices/history?' + query, { signal: controller.signal })
       .then(data => setHistory({ data }))
       .catch(error => { if (!controller.signal.aborted) setHistory({ error: error.message }); });
     return () => controller.abort();
-  }, [path, identity, range]);
+  }, [identity, range]);
 
   async function getForecast(historical) {
     setForecast({ busy: true });
     try {
-      setForecast({ data: await api(path + '/forecast?' + identity + '&horizon=7&historical=' + historical) });
+      setForecast({ data: await api('/prices/forecast?' + identity + '&horizon=7&historical=' + historical) });
     } catch (failure) {
       setForecast({ error: failure.message, stale: failure.status === 409 });
     }
