@@ -220,3 +220,18 @@ def test_price_csv_upload_rejects_invalid_file_without_partial_import(price_api)
 
     assert response.status_code == 422
     assert session.query(PriceRecord).filter_by(commodity="Potato").count() == 0
+
+
+def test_historical_forecast_is_explicit_and_dated(price_api) -> None:
+    client, _session, _farmer_token, _admin_token = price_api
+
+    response = client.get("/api/v1/prices/Old%20Onion/forecast?historical=true")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["data_is_current"] is False
+    assert body["forecast_as_of"] == "2020-01-30"
+    assert len(body["items"]) == 7
+    assert body["items"][0]["forecast_date"] == "2020-01-31"
+    assert body["items"][-1]["forecast_date"] == "2020-02-06"
+    assert "Historical demonstration" in body["warning"]
