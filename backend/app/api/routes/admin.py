@@ -23,7 +23,7 @@ def administrator_access_check() -> dict[str, str]:
 
 
 @router.post("/prices/upload", status_code=status.HTTP_201_CREATED)
-async def upload_price_csv(
+def upload_price_csv(
     user: Administrator,
     db: DatabaseSession,
     file: Annotated[UploadFile, File(description="Normalized Kalimati price CSV")],
@@ -35,8 +35,8 @@ async def upload_price_csv(
         raise HTTPException(status_code=422, detail="Upload a .csv file")
     if source_url and not source_url.startswith(("https://", "http://")):
         raise HTTPException(status_code=422, detail="source_url must use HTTP or HTTPS")
-    content = await file.read(10 * 1024 * 1024 + 1)
-    await file.close()
+    with file.file as uploaded_csv:
+        content = uploaded_csv.read(10 * 1024 * 1024 + 1)
     try:
         result = import_price_csv(
             db,

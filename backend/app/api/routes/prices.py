@@ -114,7 +114,7 @@ def get_price_history(
             PriceRecord.market == market,
         )
     )
-    if total == 0:
+    if latest is None:
         raise HTTPException(
             status_code=404,
             detail="No price observations found for this commodity and grade",

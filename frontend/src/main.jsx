@@ -23,11 +23,19 @@ async function api(path, { token, json, form, signal, method } = {}) {
     headers, signal, body: json ? JSON.stringify(json) : form,
   });
   if (response.status === 204) return null;
-  const body = await response.json();
+  let body;
+  try {
+    body = await response.json();
+  } catch (failure) {
+    if (failure.name === 'AbortError') throw failure;
+    throw Object.assign(new Error('The server returned an unreadable response. Please try again.'), {
+      status: response.status,
+    });
+  }
   if (!response.ok) {
-    const detail = Array.isArray(body.detail)
+    const detail = Array.isArray(body?.detail)
       ? body.detail.map(({ loc, msg }) => loc.at(-1) + ' — ' + msg).join(' · ')
-      : body.detail;
+      : body?.detail;
     throw Object.assign(new Error(detail || 'The request could not be completed.'), {
       status: response.status,
     });
@@ -174,7 +182,7 @@ function PriceChart({ items, label }) {
         labels: points.map(point => point.observed_on),
         datasets: [{
           label, data: points.map(point => Number(point.average_price)),
-          borderColor: '#216447', backgroundColor: '#216447', pointRadius: 0,
+          borderColor: '#216447', backgroundColor: '#216447', pointRadius: points.length === 1 ? 4 : 0,
         }],
       },
       options: {
@@ -308,9 +316,13 @@ function PriceSeries({ item, tr }) {
       <label>{tr('From', 'देखि')}<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
       <label>{tr('To', 'सम्म')}<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
       <button className="secondary">{tr('Filter dates', 'मिति छान्नुहोस्')}</button>
+      {(from || to || range.from || range.to) && <button type="button" className="secondary" onClick={() => {
+        setFrom(''); setTo(''); setRange({ offset: 0, from: '', to: '' });
+      }}>{tr('Clear dates', 'मिति हटाउनुहोस्')}</button>}
     </form>
     <Status {...history} tr={tr} />
-    {history.data && <>
+    {history.data?.total === 0 && <p role="status">{tr('No prices were recorded in this date range.', 'यो मितिमा मूल्य अभिलेख छैन।')}</p>}
+    {history.data?.total > 0 && <>
       <PriceChart items={history.data.items} label={tr('Observed average (NPR/kg)', 'औसत मूल्य (रु./किलो)')} />
       <details>
         <summary>{tr('Price observations and sources', 'मूल्य तथ्याङ्क र स्रोत')}</summary>
