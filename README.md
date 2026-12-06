@@ -28,6 +28,24 @@ Open [the farmer dashboard](http://127.0.0.1:8000) or [the API docs](http://127.
 3. Open **Market prices**, select a commodity, and inspect price dates and sources. On the bundled data, select **Get forecast**, then **Show historical demo** to see seven dated baseline estimates.
 4. Authorized administrator accounts can upload a validated CSV with source provenance. See the [deployment guide](docs/DEPLOYMENT.md) and [import contract](docs/PRICE_DATA_IMPORT.md).
 
+## Run on Windows without Docker
+
+Install Python 3.11+, Node.js 20+ and PostgreSQL 16 (for example `winget install PostgreSQL.PostgreSQL.16`). Then create the application role and database once, using the PostgreSQL superuser password chosen during installation:
+
+```powershell
+& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -h localhost -c "CREATE ROLE merokrishi LOGIN PASSWORD 'merokrishi';" -c "CREATE DATABASE merokrishi OWNER merokrishi;"
+```
+
+Copy `.env.example` to `.env`, set `MEROKRISHI_JWT_SECRET` to a random value of at least 32 bytes, and start everything from the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-local.ps1
+```
+
+The script creates `backend/.venv`, installs dependencies, applies migrations, trains the models on first run, imports the bundled prices, builds the React app and serves it with the API at http://127.0.0.1:8000. Pass `-Dev` to also install pytest and Ruff.
+
+To run the PostgreSQL integration test locally, create a `merokrishi_test` database owned by `merokrishi`, then from `backend/` set `MEROKRISHI_DATABASE_URL` to that database and `MEROKRISHI_TEST_POSTGRES=1`, run `alembic upgrade head`, and run `python -m pytest -q`.
+
 ## What the results mean
 
 - The crop model uses a 2,200-row benchmark with 22 classes. It reached 99.32% held-out benchmark accuracy. Crop scores are uncalibrated, and the model needs independent field validation in Nepal. See the [crop evaluation](backend/reports/crop_model_evaluation.md).

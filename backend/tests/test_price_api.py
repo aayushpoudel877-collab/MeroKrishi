@@ -298,7 +298,11 @@ def test_history_for_existing_series_returns_empty_page_for_outside_dates(price_
     assert client.get("/api/v1/prices/Unknown/history").status_code == 404
 
 
-@pytest.mark.parametrize("row", [b'"unterminated', b"x" * 200_000, b"Tom\x00ato,2024-01-01,kg,10,20,15"])
+@pytest.mark.parametrize(
+    "row",
+    [b'"unterminated', b"x" * 200_000, b"Tom\x00ato,2024-01-01,kg,10,20,15"],
+    ids=["unterminated-quote", "oversized-field", "nul-byte"],
+)
 def test_invalid_csv_parser_input_returns_422(price_api, row) -> None:
     client, session, _farmer_token, admin_token = price_api
     before = session.query(PriceRecord).count()
