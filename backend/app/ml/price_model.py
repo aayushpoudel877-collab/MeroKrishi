@@ -15,7 +15,6 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 LAG_PERIODS = (1, 2, 3, 7, 14)
-ROLLING_WINDOWS = (3, 7, 14)
 FEATURE_COLUMNS = [
     "lag_1",
     "lag_2",
