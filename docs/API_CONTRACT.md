@@ -76,7 +76,7 @@ The complete file is validated before insertion. A malformed row or a conflict w
 
 `GET /api/v1/prices/{commodity}/forecast` supports `grade`, `market`, `horizon` (1–7) and explicit `historical=true` demonstration mode. At least 30 valid observations are required. The current production serving method is explicitly the previous-observation persistence baseline, not the Random Forest. It assumes the latest observed price persists and is not a guarantee or a market recommendation.
 
-By default the API returns HTTP 409 if the latest observation is more than 30 days old. Set `historical=true` to replay a baseline forecast from that observation. The response returns its original dates and `data_is_current=false`. The bundled archive ends on 2021-05-13. Forecast runs and points are persisted with model/data provenance. Training also evaluates the persistence baseline at each of seven calendar-day horizons using observed test dates only.
+By default the API returns HTTP 409 if the observation cutoff would make the forecast start before today. Set `historical=true` to replay a baseline forecast from that observation. The response returns its original dates and `data_is_current=false`. The bundled archive ends on 2021-05-13. Forecast runs and points are persisted with model/data provenance. Training also evaluates the persistence baseline at each of seven calendar-day horizons using observed test dates only.
 
 ## Common errors
 

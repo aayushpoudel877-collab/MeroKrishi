@@ -256,3 +256,29 @@ def test_model_evaluation_requires_admin_and_returns_verified_provenance(price_a
     assert report.json()["model_version"] == bundle.version
     assert report.json()["metrics"] == bundle.metrics
     assert "artifact_path" not in report.json()
+
+
+def test_forecast_with_elapsed_dates_requires_historical_mode(price_api, monkeypatch) -> None:
+    from app.api.routes import prices
+
+    client, _session, _farmer_token, _admin_token = price_api
+    observed_through = date.today()
+
+    class MarketDate(date):
+        @classmethod
+        def today(cls):
+            return observed_through + timedelta(days=10)
+
+    monkeypatch.setattr(prices, "date", MarketDate)
+    path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast"
+
+    current = client.get(path)
+    assert current.status_code == 409
+    assert "start in the past" in current.json()["detail"]
+
+    historical = client.get(path + "?historical=true")
+    assert historical.status_code == 200
+    assert historical.json()["data_is_current"] is False
+    assert historical.json()["items"][0]["forecast_date"] == (
+        observed_through + timedelta(days=1)
+    ).isoformat()

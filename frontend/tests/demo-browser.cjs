@@ -7,6 +7,8 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const browserErrors = [];
+    page.on('pageerror', error => browserErrors.push(error.message));
     await page.goto('http://127.0.0.1:8000');
     await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
     await page.getByLabel('Vegetable').waitFor();
@@ -59,6 +61,7 @@ async function main() {
     await page.locator('canvas').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.screenshot({ path: 'demo-screenshots/nepali-mobile.png', fullPage: true });
+    assert.deepEqual(browserErrors, [], 'The dashboard raised an uncaught JavaScript error');
   } finally {
     await browser.close();
   }

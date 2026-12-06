@@ -1,8 +1,11 @@
 """Exercise the built site, seeded prices, crop model and PostgreSQL via HTTP."""
 
+import argparse
 import json
+from datetime import date, timedelta
+from decimal import Decimal
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "http://127.0.0.1:8000"
@@ -17,7 +20,17 @@ def request(path: str, data: dict | None = None, token: str | None = None) -> di
         return json.load(reply)
 
 
-def main() -> None:
+def expect_error(code: int, path: str, data: dict | None = None, token: str | None = None) -> None:
+    try:
+        request(path, data, token)
+    except HTTPError as error:
+        with error:
+            assert error.code == code, (path, error.code, error.read())
+    else:
+        raise AssertionError(f"Expected HTTP {code} from {path}")
+
+
+def main(*, after_restart: bool) -> None:
     with urlopen(BASE_URL, timeout=10) as reply:
         html = reply.read()
         assert b'id="root"' in html and b'/assets/' in html
@@ -25,31 +38,59 @@ def main() -> None:
     vegetables = request("/prices/vegetables")
     assert vegetables["total"] == 4
     assert sum(item["observation_count"] for item in vegetables["items"]) == 10734
-    item = vegetables["items"][0]
-    path = f"/prices/{quote(item['commodity'], safe='')}"
-    assert request(path + "/history")["items"]
-    try:
-        request(path + "/forecast")
-    except HTTPError as error:
-        assert error.code == 409
-    else:
-        raise AssertionError("Expected stale source to require historical opt-in")
-    forecast = request(path + "/forecast?historical=true")
-    assert len(forecast["items"]) == 7
-    assert forecast["data_is_current"] is False
+    for item in vegetables["items"]:
+        path = f"/prices/{quote(item['commodity'], safe='')}"
+        series = {"grade": item["grade"], "market": item["market"]}
+        history = request(path + "/history?" + urlencode({**series, "limit": 2}))
+        last = history["items"][0]
+        assert len(history["items"]) == 2
+        assert history["total"] == item["observation_count"]
+        assert last["observed_on"] == item["last_observed_on"]
+        assert history["items"][1]["observed_on"] < last["observed_on"]
+
+        query = urlencode(series)
+        expect_error(409, path + "/forecast?" + query)
+        forecast = request(path + "/forecast?" + query + "&historical=true")
+        assert len(forecast["items"]) == 7
+        assert forecast["data_is_current"] is False
+        assert forecast["forecast_as_of"] == last["observed_on"]
+        cutoff = date.fromisoformat(last["observed_on"])
+        for offset, point in enumerate(forecast["items"], start=1):
+            assert date.fromisoformat(point["forecast_date"]) == cutoff + timedelta(days=offset)
+            assert Decimal(point["predicted_price_npr_per_kg"]) == Decimal(last["average_price"])
 
     credentials = {"email": "smoke@example.com", "password": "smoke-only-passphrase"}
-    request("/auth/register", {"full_name": "Demo Smoke Test", **credentials})
+    if not after_restart:
+        request("/auth/register", {"full_name": "Demo Smoke Test", **credentials})
     token = request("/auth/login", credentials)["access_token"]
     inputs = {
         "nitrogen": 90, "phosphorus": 42, "potassium": 43, "temperature": 25.5,
         "humidity": 80, "ph": 6.5, "rainfall": 200,
     }
-    result = request("/crop/recommendations", inputs, token)
-    assert len(result["recommendations"]) == 3
-    assert request("/history/recommendations", token=token)["items"][0]["id"] == result["id"]
+    crop_path = "/crop/recommendations"
+    history_path = "/history/recommendations"
+    expect_error(401, crop_path, inputs)
+    expect_error(422, crop_path, {**inputs, "ph": 99}, token)
+    if not after_restart:
+        result = request(crop_path, inputs, token)
+        assert len(result["recommendations"]) == 3
+        scores = [entry["model_score"] for entry in result["recommendations"]]
+        assert all(0 <= score <= 1 for score in scores)
+        assert scores == sorted(scores, reverse=True)
+        assert result["model_version"].startswith("crop-rf-")
+    history = request(history_path, token=token)["items"]
+    assert len(history) == 1
+    assert history[0]["input"] == inputs
+    if not after_restart:
+        assert history[0]["id"] == result["id"]
+        other = {"email": "smoke-other@example.com", "password": "other-smoke-passphrase"}
+        request("/auth/register", {"full_name": "Other Smoke User", **other})
+        other_token = request("/auth/login", other)["access_token"]
+        assert request(history_path, token=other_token)["items"] == []
     print("Demo smoke passed: frontend, PostgreSQL, seeded prices, forecasts, auth, crop and history")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--after-restart", action="store_true")
+    main(after_restart=parser.parse_args().after_restart)

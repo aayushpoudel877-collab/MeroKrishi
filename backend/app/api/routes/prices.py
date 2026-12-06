@@ -172,14 +172,24 @@ def forecast_vegetable_price(
         )
     data_through = records[-1].observed_on
     today = date.today()
-    data_is_current = data_through >= today - timedelta(days=MAX_STALE_DAYS)
-    if not data_is_current and not historical:
+    source_is_stale = data_through < today - timedelta(days=MAX_STALE_DAYS)
+    data_is_current = data_through + timedelta(days=1) >= today
+    if source_is_stale and not historical:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
                 f"Latest observation is {data_through.isoformat()}. "
                 "Forecasting is disabled because this dataset is more than "
                 f"{MAX_STALE_DAYS} days old. Import a recent, verified market dataset first."
+            ),
+        )
+
+    if not data_is_current and not historical:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Latest observation is {data_through.isoformat()}. "
+                "The forecast would start in the past. Use historical mode to view it."
             ),
         )
 
