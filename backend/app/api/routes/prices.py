@@ -31,10 +31,6 @@ router = APIRouter(prefix="/prices", tags=["vegetable prices"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
 MAX_STALE_DAYS = 30
 
-router = APIRouter(prefix="/prices", tags=["vegetable prices"])
-DatabaseSession = Annotated[Session, Depends(get_db)]
-MAX_STALE_DAYS = 30
-
 
 @router.get("/vegetables", response_model=VegetableListResponse)
 def list_vegetables(
@@ -218,7 +214,7 @@ def forecast_vegetable_price(
     )
     dataset_hash = sha256(digest_input.encode("utf-8")).hexdigest()
     slug = re.sub(r"[^a-z0-9]+", "-", commodity.lower()).strip("-")[:36] or "commodity"
-    model_version_name = f"price-baseline-{slug}-{dataset_hash[:12]}"
+    model_version_name = f"price-baseline-{slug}-{dataset_hash[:20]}"
     model_version = db.scalar(
         select(ModelVersion).where(
             ModelVersion.model_type == "price",
