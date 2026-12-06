@@ -1,0 +1,27 @@
+name: Local demo
+
+on:
+  push:
+    branches: [main, "feature/fyp-demo"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: demo-ci-database-password
+      MEROKRISHI_JWT_SECRET: demo-ci-signing-secret-with-at-least-32-bytes
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build and start the demo
+        run: docker compose -f compose.demo.yml up --build --wait --wait-timeout 180
+      - name: Verify local deployment
+        run: python3 backend/scripts/smoke_demo.py
+      - name: Inspect service logs on failure
+        if: failure()
+        run: docker compose -f compose.demo.yml logs --no-color
+      - name: Stop demo services
+        if: always()
+        run: docker compose -f compose.demo.yml down -v

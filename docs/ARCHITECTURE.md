@@ -1,63 +1,59 @@
 # Architecture
 
-MeroKrishi is being built as a web application with a FastAPI backend and PostgreSQL database. The repository currently contains the backend, training/data pipelines and documentation; the React frontend has not yet been created.
+React provides the farmer and administrator interface. FastAPI serves the production-built frontend on the same origin in the Docker demo. PostgreSQL stores accounts, price observations, recommendations, forecasts and administrative import audit events.
 
-## Implemented backend components
-
-- **API:** FastAPI liveness/readiness checks, farmer registration/login/profile, administrator access check and authenticated crop recommendation.
-- **Authentication:** Argon2 password hashing, HS256 signed access tokens, database-backed active-account checks and role authorization.
-- **Crop model:** Random Forest classifier with a Decision Tree baseline, stratified holdout evaluation, cross-validation and top-three class ranking.
-- **Crop model serving:** checksummed artifact manifest, feature-order verification and fail-closed behavior when the configured artifact is missing or invalid.
-- **Price model:** lag/calendar feature pipeline with a Random Forest candidate, chronological validation/test splits, previous-observation baseline, validation-only model selection and recursive seven-day inference. The baseline is selected when the Random Forest does not beat it on validation. Price API serving is not implemented.
-- **Database:** PostgreSQL schema and Alembic migration for users, model versions, crop recommendations, price records, forecast runs/points and audit logs.
-- **Data pipeline:** source-based crop and Kalimati datasets, validators, Kalimati source-part merger and cleaning/report generation scripts.
-- **CI:** Ruff, PostgreSQL migrations/drift check, crop artifact training/loading, full multi-commodity price model training, automated tests and Kalimati data preparation. Crop and price evaluation metrics, plus crop model provenance, are uploaded as workflow artifacts.
-
-## Implemented farmer API flow
-
-1. A farmer registers and logs in.
-2. The API issues a short-lived bearer token after verifying credentials.
-3. The farmer submits soil and weather measurements to the crop recommendation endpoint.
-4. The API validates the request, loads a verified crop model, ranks up to three classes and saves the input/results against the authenticated account.
-5. The response includes model version and dataset provenance.
-
-Recommendation history retrieval is not implemented yet. There is no frontend to submit the request or display results.
-
-## Planned farmer price flow
-
-A future frontend will request vegetable price history and seven-day forecasts from API routes. The current repository has price model training/inference code and source CSV data, but it does not yet have price import, persistence orchestration or price API endpoints.
-
-## Planned admin flow
-
-The future admin workflow will validate uploaded price CSVs, retain source provenance, create candidate model versions and evaluate candidates before promotion. Current implementation includes only a protected admin access-check endpoint; upload and model-management functions are not built.
-
-## Security and reliability notes
-
-- Training and prediction must use the same feature names, order, units and transformations.
-- Price evaluation must preserve chronological order and use only information available at prediction time.
-- Model scores are estimates, not guarantees.
-- Weather lookup by location is optional. Manual weather input remains available.
-- Secrets stay outside the repository, and admin routes require authorization.
-- PostgreSQL is the web application's configured database; SQLite is used only in isolated unit tests.
-- Local Docker Compose credentials are development-only. Production deployment still needs secret management, HTTPS, backups, monitoring and operational controls.
-
-## Repository layout
-
-```text
-backend/
-  app/
-    api/
-    core/
-    db/
-    ml/
-    schemas/
-  migrations/
-  scripts/
-  tests/
-data/
-  raw/          # committed source files where redistribution is permitted
-  processed/    # generated outputs; some are produced by CI
-docs/
+```mermaid
+flowchart TD
+  Web["Farmer and administrator browser"] --> API["React assets and FastAPI routes"]
+  API --> DB["PostgreSQL"]
+  API --> Crop["Verified crop Random Forest artifact"]
+  API --> Forecast["Kalimati persistence baseline"]
+  Training["Offline crop training"] --> Crop
+  Import["Kalimati CSV"] --> API
 ```
 
-The frontend, price API, recommendation history, CSV import, production deployment and complete admin workflows remain future work.
+## Data model
+
+```mermaid
+erDiagram
+  USERS o|--o{ CROP_RECOMMENDATIONS : owns
+  USERS o|--o{ AUDIT_LOGS : performs
+  MODEL_VERSIONS o|--o{ CROP_RECOMMENDATIONS : identifies
+  MODEL_VERSIONS o|--o{ FORECAST_RUNS : identifies
+  FORECAST_RUNS ||--o{ FORECAST_POINTS : contains
+  PRICE_RECORDS {
+    int id PK
+    string commodity
+    string grade
+    string market
+    date observed_on
+    decimal average_price
+    string source_name
+  }
+```
+
+The observation natural key combines commodity, grade, market and observation date. Forecast runs record the model version and latest observation date; forecast generation reads ordered observations for the selected commodity/grade/market. Full constraints and table definitions are in the [database guide](DATABASE.md) and [migration](../backend/migrations/versions/0001_initial_schema.py).
+
+## Crop recommendation sequence
+
+```mermaid
+sequenceDiagram
+  actor Farmer
+  participant UI as React
+  participant API as FastAPI
+  participant DB as PostgreSQL
+  Farmer->>UI: Enter seven measurements
+  UI->>API: Submit measurements with bearer token
+  API->>DB: Check active account
+  API->>API: Validate model domain and rank crop classes
+  API->>DB: Save recommendation and model reference
+  API-->>UI: Return ranked crops and model version
+```
+
+## Price and import flow
+
+The price view lists available database series and charts dated wholesale observations. Forecasting carries the latest observed average forward. Requests from stale series require an explicit historical demonstration flag and return the observation cutoff. An administrator submits a normalized CSV with source metadata. Validation runs before insertion and conflicts abort the full import. Successful uploads record the source checksum in the audit log.
+
+## Boundaries
+
+React holds the short-lived bearer token in memory. Argon2 hashes passwords. FastAPI checks account activity and role against PostgreSQL for protected requests. The browser discards the token on sign-out. Server-side revocation, email verification, password recovery, and the administrator model-promotion workflow remain pending.
