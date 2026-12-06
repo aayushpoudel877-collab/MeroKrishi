@@ -12,7 +12,7 @@ This is the acquisition and rights register for the existing MeroKrishi project.
 | Kalimati market source mirror | `data/raw/kalimati_source_parts/part_01.csv` … `part_20.csv` | 197,161 records; 132 commodities; 2013–2021 mirror | Historical wholesale price research | Mirror ends 2021-05-13; retain unchanged. |
 | Selected price extract | `data/raw/kalimati_prices_selected_2013_2021.csv` | 10,734 records; four grades | Existing validation and baseline | Not all commodities, not retail, not current prices. |
 
-## Recently added: Nepal agriculture yearbook observations (2023/24–2024/25)
+## Nepal agriculture yearbook observations (2010/11–2024/25)
 
 | Resource | Repository location | Coverage | Intended use | Caveat |
 |---|---|---|---|---|
