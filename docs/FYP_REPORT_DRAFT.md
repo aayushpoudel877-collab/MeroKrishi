@@ -29,11 +29,11 @@ The crop study uses a published recommendation benchmark with seven numeric feat
 
 ## CHAPTER 3 METHODOLOGY
 
-Development proceeded through requirements, source data preparation, evaluation, backend implementation and interface integration. The [requirements matrix](REQUIREMENTS_TRACEABILITY.md) holds functional requirements FR1–FR10 and non-functional requirements NFR1–NFR6. PostgreSQL stores persistent application records. Both models use Python and scikit-learn. The design can run locally using Docker Compose. A public deployment would require a current price source, production operations and additional account controls.
+Development proceeded through requirements, source data preparation, evaluation, backend implementation and interface integration. The [software requirements specification](SRS.md) and [requirements matrix](REQUIREMENTS_TRACEABILITY.md) cover functional requirements FR1–FR10 and non-functional requirements NFR1–NFR6. PostgreSQL stores persistent application records. Both models use Python and scikit-learn. The design can run locally using Docker Compose. A public deployment would require a current price source, production operations and additional account controls.
 
 ## CHAPTER 4 SYSTEM DESIGN
 
-The [architecture](ARCHITECTURE.md) contains the system data-flow overview, schema relationships and crop recommendation sequence. Use cases include browsing observed prices, requesting a forecast, creating an account, submitting measurements, viewing saved results and importing price observations as an administrator. For the final report, include labeled DFD levels 0–2, a class diagram, a use-case diagram, and the final interface screenshots with numbered captions.
+The [architecture](ARCHITECTURE.md) contains the system data-flow overview, schema relationships and crop recommendation sequence. Use cases include browsing observed prices, requesting a forecast, creating an account, submitting measurements, viewing saved results and importing price observations as an administrator. The system design includes DFD levels 0–2, a class diagram and a use-case diagram. Insert the interface screenshots with numbered captions in the final report.
 
 ## CHAPTER 5 SYSTEM IMPLEMENTATION
 

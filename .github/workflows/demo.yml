@@ -19,6 +19,9 @@ jobs:
         run: docker compose -f compose.demo.yml up --build --wait --wait-timeout 180
       - name: Verify local deployment
         run: python3 backend/scripts/smoke_demo.py
+      - name: Grant administration to the demo-only test account
+        run: |
+          docker compose -f compose.demo.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U merokrishi -d merokrishi -c "UPDATE users SET role='admin' WHERE email='smoke@example.com';"
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:

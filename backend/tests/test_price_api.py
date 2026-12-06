@@ -235,3 +235,24 @@ def test_historical_forecast_is_explicit_and_dated(price_api) -> None:
     assert body["items"][0]["forecast_date"] == "2020-01-31"
     assert body["items"][-1]["forecast_date"] == "2020-02-06"
     assert "Historical demonstration" in body["warning"]
+
+
+def test_model_evaluation_requires_admin_and_returns_verified_provenance(price_api) -> None:
+    from app.ml.crop_service import CropModelBundle, get_crop_model
+
+    client, _session, farmer_token, admin_token = price_api
+    bundle = CropModelBundle(
+        model=None, version="crop-rf-fixture", dataset_sha256="a" * 64,
+        metrics={"random_forest": {"accuracy": 0.75}}, artifact_path="internal-path",
+        feature_ranges={},
+    )
+    app.dependency_overrides[get_crop_model] = lambda: bundle
+    path = "/api/v1/admin/models/evaluations"
+
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers={"Authorization": f"Bearer {farmer_token}"}).status_code == 403
+    report = client.get(path, headers={"Authorization": f"Bearer {admin_token}"})
+    assert report.status_code == 200
+    assert report.json()["model_version"] == bundle.version
+    assert report.json()["metrics"] == bundle.metrics
+    assert "artifact_path" not in report.json()

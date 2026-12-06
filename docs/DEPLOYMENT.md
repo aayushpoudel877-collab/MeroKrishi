@@ -25,7 +25,7 @@ docker compose -f compose.demo.yml exec postgres psql -U merokrishi -d merokrish
 UPDATE users SET role = 'admin' WHERE email = 'administrator@example.com';
 ```
 
-The expected result is `UPDATE 1`. Give this role only to the account responsible for verified market-price imports. Follow the [CSV import guide](PRICE_DATA_IMPORT.md).
+The expected result is `UPDATE 1`. Give this role only to the account responsible for verified market-price imports. Follow the [CSV import guide](PRICE_DATA_IMPORT.md). The administration page can display the verified crop artifact’s benchmark accuracy and baseline comparison. Rebuild the demo image to rerun crop training from source. Run `python -m scripts.train_price_models` from `backend/` to train and compare price candidates offline.
 
 ## Test evidence
 
@@ -40,6 +40,8 @@ The expected result is `UPDATE 1`. Give this role only to the account responsibl
 | Frontend build | React production files load from the same origin as the API | Docker build and HTTP demo smoke |
 
 Run `python backend/scripts/smoke_demo.py` against a fresh demo database with the server running. The smoke test registers a dedicated test account and creates saved records. For the submission record, capture the Actions run URL, date, test counts, browser and viewport, screenshots, and the locally measured inference latency.
+
+The [Docker and Chromium verification run](https://github.com/aayushpoudel877-collab/MeroKrishi/actions/runs/47617739005) includes four screenshots under the `demo-screenshots` artifact. They show market prices, the historical forecast, crop advice and the Nepali mobile view.
 
 ## Public hosting
 

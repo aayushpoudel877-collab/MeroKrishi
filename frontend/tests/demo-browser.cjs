@@ -34,6 +34,25 @@ async function main() {
     const revoke = page.waitForResponse(response => response.url().endsWith('/auth/logout'));
     await page.getByRole('button', { name: 'Sign out' }).click();
     assert.equal((await revoke).status(), 204);
+    await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click();
+    await page.getByLabel('Email').fill('smoke@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('smoke-only-passphrase');
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Administration' }).click();
+    await page.getByRole('button', { name: 'View evaluation' }).click();
+    await page.getByText('Random Forest accuracy', { exact: true }).waitFor();
+    await page.getByLabel('CSV file').setInputFiles({
+      name: 'browser-fixture.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'commodity,date,unit,minimum_npr,maximum_npr,average_npr\nBrowser Fixture,2020-01-02,kg,10,20,15\n',
+      ),
+    });
+    await page.getByLabel('Source name').fill('Isolated browser test fixture');
+    await page.getByRole('button', { name: 'Validate and import' }).click();
+    await page.getByRole('status').filter({ hasText: 'Imported 1' }).waitFor();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'नेपाली' }).click();
     await page.getByRole('heading', { name: 'खेती योजना' }).waitFor();

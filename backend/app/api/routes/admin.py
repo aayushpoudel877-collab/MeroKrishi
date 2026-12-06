@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_roles
 from app.db.models import User
 from app.db.session import get_db
+from app.ml.crop_service import CropModelBundle, get_crop_model
 from app.services.price_ingestion import PriceImportError, import_price_csv
 
 router = APIRouter(prefix="/admin", tags=["administration"])
@@ -54,4 +55,18 @@ async def upload_price_csv(
         "rows_inserted": result.rows_inserted,
         "rows_unchanged": result.rows_unchanged,
         "message": "No existing observation was overwritten.",
+    }
+
+
+@router.get("/models/evaluations")
+def crop_model_evaluation(
+    _user: Administrator,
+    bundle: Annotated[CropModelBundle, Depends(get_crop_model)],
+) -> dict[str, object]:
+    """Show the evaluation that belongs to the verified serving crop model."""
+    return {
+        "model_type": "crop",
+        "model_version": bundle.version,
+        "dataset_sha256": bundle.dataset_sha256,
+        "metrics": bundle.metrics,
     }

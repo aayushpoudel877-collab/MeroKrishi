@@ -289,6 +289,16 @@ function PriceSeries({ item, tr }) {
 
 function Admin({ tr, request, onImport }) {
   const [state, setState] = useState({});
+  const [evaluation, setEvaluation] = useState({});
+
+  async function loadEvaluation() {
+    setEvaluation({ busy: true });
+    try {
+      setEvaluation({ data: await request('/admin/models/evaluations') });
+    } catch (failure) {
+      setEvaluation({ error: failure.message });
+    }
+  }
   async function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -311,6 +321,20 @@ function Admin({ tr, request, onImport }) {
     </form>
     <Status {...state} tr={tr} />
     {state.result && <p role="status">{tr('Imported', 'आयात')} {state.result.rows_inserted} · {tr('Already present', 'पहिल्यै भएको')} {state.result.rows_unchanged}</p>}
+    <h3>{tr('Crop model evaluation', 'बाली मोडेल मूल्याङ्कन')}</h3>
+    <button type="button" className="secondary" disabled={evaluation.busy} onClick={loadEvaluation}>
+      {tr('View evaluation', 'मूल्याङ्कन हेर्नुहोस्')}
+    </button>
+    <Status {...evaluation} tr={tr} />
+    {evaluation.data && <div>
+      <p>{evaluation.data.model_version} · {tr('Benchmark test set', 'परीक्षण डेटासेट')}</p>
+      <dl>
+        <dt>{tr('Random Forest accuracy', 'Random Forest शुद्धता')}</dt>
+        <dd>{(100 * evaluation.data.metrics.random_forest.accuracy).toFixed(2)}%</dd>
+        <dt>{tr('Decision Tree accuracy', 'Decision Tree शुद्धता')}</dt>
+        <dd>{(100 * evaluation.data.metrics.decision_tree_baseline.accuracy).toFixed(2)}%</dd>
+      </dl>
+    </div>}
   </section>;
 }
 

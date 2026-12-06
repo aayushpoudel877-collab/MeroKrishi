@@ -61,3 +61,92 @@ The price view lists available database series and charts dated wholesale observ
 ## Boundaries
 
 React holds the short-lived bearer token in memory. Argon2 hashes passwords. FastAPI checks account activity and role against PostgreSQL for protected requests. On sign-out, the API revokes the presented token and the browser discards it. Email verification, password recovery and the administrator model-promotion workflow remain pending.
+
+
+## UML use cases
+
+```mermaid
+flowchart TD
+  Visitor["Visitor"] --> Browse(["Browse prices and forecasts"])
+  Visitor --> Register(["Create account"])
+  Farmer["Farmer"] --> Session(["Sign in or out"])
+  Farmer --> Advice(["Request and revisit crop advice"])
+  Admin["Administrator"] --> Import(["Import verified prices"])
+  Admin --> Evaluate(["View crop model evaluation"])
+```
+
+## Data-flow diagrams
+
+### Level 0
+
+```mermaid
+flowchart TD
+  Farmer["Visitor or farmer"] -->|"Credentials, measurements, price request"| System(("MeroKrishi"))
+  Admin["Administrator"] -->|"Verified CSV and source"| System
+  System -->|"Account, crop results, price data"| Farmer
+  System -->|"Import and evaluation results"| Admin
+```
+
+### Level 1
+
+```mermaid
+flowchart TD
+  Input["Farmer or visitor"] --> Account("1 Account management")
+  Input --> Advice("2 Crop recommendation")
+  Input --> Prices("3 Market analysis")
+  Admin["Administrator"] --> Import("4 Import prices")
+  Account --> Accounts[("Accounts and revoked tokens")]
+  Advice --> History[("Recommendation history")]
+  Prices --> Observations[("Price observations")]
+  Prices --> Forecasts[("Forecast runs and points")]
+  Import --> Observations
+  Import --> Audit[("Import audit events")]
+```
+
+### Level 2 · Price import
+
+```mermaid
+flowchart TD
+  Admin["Administrator"] --> Guard("4.1 Verify role")
+  Guard --> Parse("4.2 Validate CSV structure and values")
+  Parse --> Compare("4.3 Check observation keys")
+  Observations[("Price observations")] --> Compare
+  Compare -->|"Valid or identical rows"| Commit("4.4 Commit new observations")
+  Compare -->|"Conflicting observation"| Reject["Return validation error"]
+  Parse -->|"Invalid row"| Reject
+  Commit --> Observations
+  Commit --> Audit[("Import audit events")]
+  Commit --> Result["Return counts and checksum"]
+```
+
+## UML class diagram
+
+```mermaid
+classDiagram
+  class User {
+    int id
+    str email
+    str role
+  }
+  class CropRecommendation {
+    list recommendations
+    datetime created_at
+  }
+  class ModelVersion {
+    str version
+    str dataset_hash
+    dict metrics
+  }
+  class ForecastRun {
+    date data_through_date
+    int horizon_days
+  }
+  class ForecastPoint {
+    date forecast_date
+    decimal predicted_price
+  }
+  User "0..1" -- "0..*" CropRecommendation
+  ModelVersion "0..1" -- "0..*" CropRecommendation
+  ModelVersion "0..1" -- "0..*" ForecastRun
+  ForecastRun "1" *-- "0..*" ForecastPoint
+```

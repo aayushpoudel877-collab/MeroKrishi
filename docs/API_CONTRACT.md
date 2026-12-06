@@ -13,6 +13,7 @@ The API base path is `/api/v1`. Implemented and planned routes are listed separa
 | POST | `/api/v1/auth/logout` | Authenticated | Revoke the presented token |
 | GET | `/api/v1/auth/me` | Authenticated | Safe profile |
 | GET | `/api/v1/admin/access-check` | Admin | Authorization check |
+| GET | `/api/v1/admin/models/evaluations` | Admin | Verified serving crop model evaluation |
 | POST | `/api/v1/admin/prices/upload` | Admin | Validated, transactional CSV import |
 | POST | `/api/v1/crop/recommendations` | Authenticated | Persisted crop recommendation |
 | GET | `/api/v1/history/recommendations` | Authenticated | Owner-scoped, paginated crop history |
@@ -25,7 +26,6 @@ The API base path is `/api/v1`. Implemented and planned routes are listed separa
 | Method | Full path | Access | Requirement |
 |---|---|---|---|
 | POST | `/api/v1/admin/models/retrain` | Admin | FR9 |
-| GET | `/api/v1/admin/models/evaluations` | Admin | FR9 |
 | POST | `/api/v1/admin/models/{model_id}/activate` | Admin | Controlled model promotion |
 
 FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. Crop recommendations must continue to accept manual weather inputs.

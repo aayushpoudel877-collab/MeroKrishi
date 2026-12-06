@@ -35,8 +35,10 @@ Open [the farmer dashboard](http://127.0.0.1:8000) or [the API docs](http://127.
 - [Deployment and verification](docs/DEPLOYMENT.md)
 - [Architecture and database schema](docs/ARCHITECTURE.md)
 - [API contract](docs/API_CONTRACT.md)
+- [Software requirements](docs/SRS.md)
 - [Requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md)
 - [FYP guideline checklist](docs/FYP_GUIDELINE_CHECKLIST.md)
 - [Submission draft](docs/FYP_REPORT_DRAFT.md)
+- [Presentation draft](docs/FYP_PRESENTATION.md)
 
-From `backend/`, install `requirements-dev.txt`, then run `ruff check .` and `python -m pytest -q`. Reproduce model training with `python -m scripts.train_crop_model` and `python -m scripts.train_price_models`. The model metrics and provenance are available as artifacts on GitHub Actions. For frontend development, run `npm install` and `npm run dev` from `frontend/` with the API running on port 8000.
+From `backend/`, install `requirements-dev.txt`, then run `ruff check .` and `python -m pytest -q`. Reproduce model training with `python -m scripts.train_crop_model` and `python -m scripts.train_price_models`. Model metrics, provenance and desktop/mobile screenshots are available from the [GitHub Actions runs](https://github.com/aayushpoudel877-collab/MeroKrishi/actions?query=branch%3Afeature%2Ffyp-demo). For frontend development, run `npm install` and `npm run dev` from `frontend/` with the API running on port 8000.
