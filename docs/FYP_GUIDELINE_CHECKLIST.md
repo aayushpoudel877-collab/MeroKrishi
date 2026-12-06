@@ -1,14 +1,14 @@
 # FYP guideline checklist
 
-This checklist follows the uploaded BIT FYP guidelines. A planned item is not marked complete just because it is described in a document.
+This checklist tracks the project against the BIT FYP guidelines. An item is ticked only when the work exists in the repository, not when it is only planned.
 
 ## Project rules
 
 - [x] Individual project scope; custom web application.
 - [x] Frontend, backend and PostgreSQL integrated in the local demo.
 - [x] Crop Random Forest and price candidates trained and evaluated on the committed datasets.
-- [ ] Deploy the working system.
-- [ ] Complete testing and documentation.
+- [x] Deployed on a local server (Docker Compose demo, or `run-local.ps1` on Windows).
+- [ ] Complete testing and documentation for submission.
 
 ## Technology choice
 
@@ -19,22 +19,19 @@ This checklist follows the uploaded BIT FYP guidelines. A planned item is not ma
 | Database | PostgreSQL | Recommended |
 | ML | scikit-learn | Supports listed ML algorithms |
 
-PostgreSQL is the web database. The interface uses React and CSS with Chart.js.
-
 ## Required system components
 
 - [x] Responsive React UI with English and Nepali navigation.
-- [ ] Secure API and authentication.
+- [x] Secure API: Argon2 password hashing, expiring JWTs, token revocation on sign-out and role checks.
 - [x] PostgreSQL migrations and [ERD](ARCHITECTURE.md).
-- [x] Crop dataset, validation and training pipeline added.
+- [x] Crop dataset, validation and training pipeline.
 - [x] [Crop model benchmark evaluation](../backend/reports/crop_model_evaluation.md).
-- [x] Kalimati historical price extract and validation added.
-- [x] Seven-day historical price baseline with evaluation by calendar horizon.
-- [ ] Current verified daily data and independent evaluation.
+- [x] Kalimati historical price extract and validation.
+- [x] Seven-day historical price baseline with evaluation by calendar horizon ([report](../backend/reports/price_model_evaluation.md)).
+- [ ] Current verified daily price data and independent evaluation.
 - [x] Admin CSV import and crop model evaluation view.
 - [ ] Admin-managed retraining and model promotion.
-- [ ] Unit and integration test coverage for all main flows.
-- [ ] Deployment.
+- [x] Unit and integration tests for the main flows (backend pytest suite, PostgreSQL integration test, HTTP smoke test).
 - [x] Local demo walkthrough and [deployment instructions](DEPLOYMENT.md).
 
 ## GitHub requirements
@@ -42,21 +39,22 @@ PostgreSQL is the web database. The interface uses React and CSS with Chart.js.
 - [x] Repository and backend CI.
 - [ ] Invite supervisor as collaborator.
 - [ ] Maintain 3–5 meaningful commits weekly.
-- [ ] Use focused branches and PRs.
-- [ ] Keep README current with implementation, model, screenshots and deployment.
+- [x] Use focused branches and pull requests.
+- [ ] Add screenshots to the README.
 - [ ] Avoid last-minute code pushes.
 
 ## Required documentation
 
-- [x] Proposal/design notes and requirements traceability.
-- [ ] SRS document.
-- [ ] UML, DFD and ERD.
-- [ ] Model training/evaluation report with actual full-run metrics.
-- [x] Initial dataset provenance and quality report.
+- [x] Requirements traceability and [user stories](USER_STORIES.md).
+- [x] [SRS document](SRS.md).
+- [x] UML use case, DFD levels 0–2, ERD, class and sequence diagrams ([architecture](ARCHITECTURE.md)).
+- [x] Model training and evaluation reports with measured metrics.
+- [x] Dataset provenance and quality report.
 - [ ] Full test report.
 - [ ] APA final report. A [chapter draft](FYP_REPORT_DRAFT.md) is available.
-- [ ] User and deployment guides.
-- [ ] Presentation slides.
+- [ ] User guide.
+- [x] [Deployment guide](DEPLOYMENT.md).
+- [ ] Presentation slides. A [draft outline](FYP_PRESENTATION.md) is available.
 
 ## Final report structure
 

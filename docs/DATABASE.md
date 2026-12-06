@@ -1,8 +1,8 @@
-# PostgreSQL database foundation
+# PostgreSQL database
 
-## Scope of this phase
+## Scope
 
-This phase creates the PostgreSQL connection/session layer, the first relational schema, Alembic migrations, a local Docker Compose database and database tests. Authentication is implemented in a follow-up milestone. Prediction endpoints, CSV ingestion and frontend features remain separate milestones.
+This document covers the PostgreSQL connection and session layer, the relational schema, Alembic migrations, the local Docker Compose database and the database tests.
 
 ## Local setup
 
@@ -21,7 +21,7 @@ The checked-in .env.example credentials are for local development only. Never us
 
 The backend reads MEROKRISHI_DATABASE_URL. If it is not set, it uses the local Docker Compose development URL. The URL must use the postgresql+psycopg SQLAlchemy dialect for PostgreSQL.
 
-## Initial tables
+## Tables
 
 | Table | Purpose |
 |---|---|
@@ -32,8 +32,9 @@ The backend reads MEROKRISHI_DATABASE_URL. If it is not set, it uses the local D
 | forecast_runs | Metadata for one model forecast execution |
 | forecast_points | Dated price predictions belonging to a forecast run |
 | audit_logs | Administrative activity metadata; no secrets or tokens |
+| revoked_access_tokens | SHA-256 fingerprints of signed-out tokens, kept until they expire |
 
-The first migration is 0001_initial_schema. Migrations are the source of truth for database schema changes; do not use Base.metadata.create_all() in production startup code.
+Migration 0001_initial_schema creates the core tables and 0002_revoked_access_tokens adds token revocation. Migrations are the source of truth for database schema changes; do not use Base.metadata.create_all() in production startup code.
 
 ## Data integrity decisions
 
@@ -51,6 +52,6 @@ The first migration is 0001_initial_schema. Migrations are the source of truth f
 
 Database unit tests use isolated in-memory SQLite for fast schema/constraint checks, and a migration test applies the Alembic revision to a temporary SQLite database. CI also starts a real PostgreSQL 16 service, applies the migration to PostgreSQL and runs a connection/schema integration test. A managed production environment still requires its own credential, backup, access-control and recovery checks.
 
-## Next database work
+## Schema changes
 
-The authentication layer uses the existing users table and does not require a schema change. Subsequent steps add API schemas/services, persist crop/price workflows and introduce controlled CSV imports. New schema changes must be added as new Alembic revisions.
+Add every schema change as a new Alembic revision, then run `alembic check` to confirm the ORM models and migrations agree.

@@ -56,6 +56,9 @@ To run the PostgreSQL integration test locally, create a `merokrishi_test` datab
 
 - [Deployment and verification](docs/DEPLOYMENT.md)
 - [Architecture and database schema](docs/ARCHITECTURE.md)
+- [Database tables and migrations](docs/DATABASE.md)
+- [ML plan: features, splits and model selection](docs/ML_PLAN.md)
+- [User stories](docs/USER_STORIES.md)
 - [API contract](docs/API_CONTRACT.md)
 - [Software requirements](docs/SRS.md)
 - [Requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md)
