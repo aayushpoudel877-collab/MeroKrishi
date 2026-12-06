@@ -220,3 +220,65 @@ def test_price_csv_upload_rejects_invalid_file_without_partial_import(price_api)
 
     assert response.status_code == 422
     assert session.query(PriceRecord).filter_by(commodity="Potato").count() == 0
+
+
+def test_historical_forecast_is_explicit_and_dated(price_api) -> None:
+    client, _session, _farmer_token, _admin_token = price_api
+
+    response = client.get("/api/v1/prices/Old%20Onion/forecast?historical=true")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["data_is_current"] is False
+    assert body["forecast_as_of"] == "2020-01-30"
+    assert len(body["items"]) == 7
+    assert body["items"][0]["forecast_date"] == "2020-01-31"
+    assert body["items"][-1]["forecast_date"] == "2020-02-06"
+    assert "Historical demonstration" in body["warning"]
+
+
+def test_model_evaluation_requires_admin_and_returns_verified_provenance(price_api) -> None:
+    from app.ml.crop_service import CropModelBundle, get_crop_model
+
+    client, _session, farmer_token, admin_token = price_api
+    bundle = CropModelBundle(
+        model=None, version="crop-rf-fixture", dataset_sha256="a" * 64,
+        metrics={"random_forest": {"accuracy": 0.75}}, artifact_path="internal-path",
+        feature_ranges={},
+    )
+    app.dependency_overrides[get_crop_model] = lambda: bundle
+    path = "/api/v1/admin/models/evaluations"
+
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers={"Authorization": f"Bearer {farmer_token}"}).status_code == 403
+    report = client.get(path, headers={"Authorization": f"Bearer {admin_token}"})
+    assert report.status_code == 200
+    assert report.json()["model_version"] == bundle.version
+    assert report.json()["metrics"] == bundle.metrics
+    assert "artifact_path" not in report.json()
+
+
+def test_forecast_with_elapsed_dates_requires_historical_mode(price_api, monkeypatch) -> None:
+    from app.api.routes import prices
+
+    client, _session, _farmer_token, _admin_token = price_api
+    observed_through = date.today()
+
+    class MarketDate(date):
+        @classmethod
+        def today(cls):
+            return observed_through + timedelta(days=10)
+
+    monkeypatch.setattr(prices, "date", MarketDate)
+    path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast"
+
+    current = client.get(path)
+    assert current.status_code == 409
+    assert "start in the past" in current.json()["detail"]
+
+    historical = client.get(path + "?historical=true")
+    assert historical.status_code == 200
+    assert historical.json()["data_is_current"] is False
+    assert historical.json()["items"][0]["forecast_date"] == (
+        observed_through + timedelta(days=1)
+    ).isoformat()

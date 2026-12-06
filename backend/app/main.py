@@ -1,10 +1,12 @@
 """FastAPI application entry point for the agricultural decision-support API."""
 
 import os
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -64,3 +66,8 @@ def readiness_check(db: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
 def health_check() -> dict[str, str]:
     """Return a lightweight liveness response."""
     return {"status": "ok", "service": "merokrishi-api", "version": app.version}
+
+
+frontend_dir = os.getenv("MEROKRISHI_FRONTEND_DIR")
+if frontend_dir:
+    app.mount("/", StaticFiles(directory=Path(frontend_dir), html=True), name="frontend")

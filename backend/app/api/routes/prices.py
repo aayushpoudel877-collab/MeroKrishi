@@ -9,6 +9,7 @@ from typing import Annotated
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import ForecastPoint, ForecastRun, ModelVersion, PriceRecord
@@ -152,8 +153,9 @@ def forecast_vegetable_price(
     grade: Annotated[str, Query(max_length=80)] = "",
     market: Annotated[str, Query(min_length=1, max_length=120)] = "Kalimati",
     horizon: Annotated[int, Query(ge=1, le=7)] = 7,
+    historical: bool = False,
 ) -> PriceForecastResponse:
-    """Generate a recursive persistence-baseline forecast only from recent enough data."""
+    """Generate a baseline forecast, with explicit opt-in for stale data."""
     records = db.scalars(
         select(PriceRecord)
         .where(
@@ -170,13 +172,24 @@ def forecast_vegetable_price(
         )
     data_through = records[-1].observed_on
     today = date.today()
-    if data_through < today - timedelta(days=MAX_STALE_DAYS):
+    source_is_stale = data_through < today - timedelta(days=MAX_STALE_DAYS)
+    data_is_current = data_through + timedelta(days=1) >= today
+    if source_is_stale and not historical:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
                 f"Latest observation is {data_through.isoformat()}. "
                 "Forecasting is disabled because this dataset is more than "
                 f"{MAX_STALE_DAYS} days old. Import a recent, verified market dataset first."
+            ),
+        )
+
+    if not data_is_current and not historical:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Latest observation is {data_through.isoformat()}. "
+                "The forecast would start in the past. Use historical mode to view it."
             ),
         )
 
@@ -234,8 +247,19 @@ def forecast_vegetable_price(
             },
             status="active",
         )
-        db.add(model_version)
-        db.flush()
+        try:
+            with db.begin_nested():
+                db.add(model_version)
+                db.flush()
+        except IntegrityError:
+            model_version = db.scalar(
+                select(ModelVersion).where(
+                    ModelVersion.model_type == "price",
+                    ModelVersion.version == model_version_name,
+                )
+            )
+            if model_version is None:
+                raise
 
     run = ForecastRun(
         commodity=commodity,
@@ -272,10 +296,10 @@ def forecast_vegetable_price(
         forecast_as_of=data_through,
         generated_at=run.forecast_generated_at,
         horizon_days=horizon,
-        data_is_current=True,
+        data_is_current=data_is_current,
         warning=(
-            "Baseline estimate, not a guarantee. It assumes the latest observed price "
-            "persists; market conditions may change."
+            "Persistence baseline carries the last observed price forward. "
+            + ("" if data_is_current else "Historical demonstration only. Use the dates shown, anchored to the last observation.")
         ),
         items=[
             ForecastPointResponse(

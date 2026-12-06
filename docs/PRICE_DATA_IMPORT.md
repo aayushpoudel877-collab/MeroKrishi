@@ -12,7 +12,7 @@ Before importing a file:
 4. Preserve the original source file separately; do not edit it to fit the import schema.
 5. Normalize a working copy and review its row counts, missing values, duplicate keys and date range.
 
-The existing committed Kalimati selected dataset is historical and ends on 2021-05-13. Do not use it to represent today's prices. The forecast endpoint will refuse to forecast when the latest observation is more than 30 days old.
+The existing committed Kalimati selected dataset is historical and ends on 2021-05-13. Do not use it to represent today's prices. The forecast endpoint requires an explicit historical demonstration flag when the forecast would start before today.
 
 ## 1A. Current official source and historical extensions
 
@@ -21,7 +21,7 @@ The existing committed Kalimati selected dataset is historical and ends on 2021-
 - **Monthly historical extension:** [Open Data Nepal — Kalimati annual books, monthly prices and arrivals, FY 2078/79–2080/81 (2021/22–2023/24)](https://opendatanepal.com/dataset/kalimati-market-annual-books-monthly-prices-and-arrivals-of-fruits-and-vegetables-fy-2078-/3a63af3e-c850-40c9-ae28-022d6388d17d). This includes a separate CSV resource for monthly wholesale prices. It is useful for monthly trend research, but monthly averages are not daily min/max/average observations and must not be loaded into the daily `price_records` table. Model it separately if monthly forecasting is approved.
 - **Secondary daily re-publications:** treat any third-party mirror or scraped archive as a secondary source. Verify each file's provenance, date coverage, units, duplicate policy, missingness and license against the official board before importing.
 
-The official board page was reviewed on 2026-12-05. A current one-day price bulletin does not by itself provide enough history for forecasting; the API requires at least 30 valid observations and disables forecasts from data older than 30 days.
+The official board page was reviewed on 2026-12-05. A current one-day price bulletin does not by itself provide enough history for forecasting; the API requires at least 30 valid observations and requires historical mode when the forecast would start before today.
 
 ## 2. CSV schema
 
@@ -71,4 +71,4 @@ Limits: 10 MiB and 50,000 data rows per request. The complete upload is validate
 
 `GET /api/v1/prices/{commodity}/forecast?horizon=7` requires at least 30 observations and a latest observation no older than 30 days. It currently uses a persistence baseline (the latest observed average price), not a fitted Random Forest. Each forecast run and its forecast points are stored with a dataset checksum and model-version record.
 
-A seven-day response is not evidence that seven-day accuracy has been validated. The project still needs a rolling-origin seven-day backtest and recent verified market data before forecasts can be presented as decision-grade guidance.
+Use `historical=true` to request a clearly labeled demonstration from stale data. Training reports held-out persistence error at each calendar-day horizon. Current estimates require independently verified recent daily data.

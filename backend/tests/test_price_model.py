@@ -10,6 +10,7 @@ from app.ml.price_model import (
     FEATURE_COLUMNS,
     PreviousObservationBaselineRegressor,
     build_price_features,
+    evaluate_persistence_horizons,
     forecast_price,
     save_price_training_result,
     train_price_model,
@@ -99,3 +100,16 @@ def test_model_runs_on_committed_kalimati_commodity() -> None:
 
     assert result.metrics["observations"] > 1000
     assert result.metrics["test"]["rmse_npr_per_kg"] >= 0
+
+
+def test_persistence_backtest_preserves_calendar_gaps_and_test_boundary() -> None:
+    dates = pd.date_range("2020-01-01", periods=40).delete(37)
+    values = (dates - dates[0]).days.astype(float)
+    series = pd.DataFrame({"date": dates, "price_npr_per_kg": values})
+
+    report = evaluate_persistence_horizons(series, pd.Timestamp("2020-02-05"))
+
+    assert report["1"]["observations"] == 3
+    assert report["7"]["observations"] == 4
+    assert report["7"]["mae_npr_per_kg"] == pytest.approx(7)
+    assert report["7"]["rmse_npr_per_kg"] == pytest.approx(7)

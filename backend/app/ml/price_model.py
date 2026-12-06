@@ -109,6 +109,29 @@ def _regression_metrics(actual: pd.Series, predicted: np.ndarray) -> dict[str, f
     }
 
 
+def evaluate_persistence_horizons(
+    series: pd.DataFrame, test_start: pd.Timestamp
+) -> dict[str, dict[str, float | int | None]]:
+    """Evaluate the serving baseline at exact calendar horizons in the held-out period."""
+    data = _check_series(series).set_index("date")["price_npr_per_kg"]
+    report: dict[str, dict[str, float | int | None]] = {}
+    for horizon in range(1, MAX_FORECAST_HORIZON + 1):
+        targets = data.index + pd.Timedelta(days=horizon)
+        predictions = pd.Series(data.to_numpy(), index=targets)
+        actual = data[data.index >= test_start]
+        observed = actual.index.intersection(predictions.index)
+        if observed.empty:
+            report[str(horizon)] = {
+                "observations": 0, "mae_npr_per_kg": None, "rmse_npr_per_kg": None,
+            }
+        else:
+            report[str(horizon)] = {
+                "observations": len(observed),
+                **_regression_metrics(actual.loc[observed], predictions.loc[observed].to_numpy()),
+            }
+    return report
+
+
 def train_price_model(
     series: pd.DataFrame,
     random_state: int = 42,
@@ -208,6 +231,9 @@ def train_price_model(
             "One-step-ahead chronological backtest. Each test prediction uses only "
             "observations available before its target date. It is not a seven-day "
             "out-of-sample backtest."
+        ),
+        "persistence_calendar_horizon_test": evaluate_persistence_horizons(
+            series, pd.Timestamp(supervised.iloc[validation_end]["date"])
         ),
         "forecast_note": (
             "Seven consecutive calendar-day estimates are recursive forecasts. "

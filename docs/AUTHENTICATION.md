@@ -8,6 +8,7 @@ All routes are under `/api/v1`.
 |---|---|---|---|
 | POST | /auth/register | Public | Create a farmer account |
 | POST | /auth/login | Public | Verify credentials and issue an access token |
+| POST | /auth/logout | Bearer token | Revoke the current token |
 | GET | /auth/me | Bearer token | Return the current account's safe profile |
 | GET | /admin/access-check | Admin bearer token | Verify administrator-only access |
 
@@ -60,4 +61,4 @@ Public registration cannot assign the administrator role. Administrator accounts
 
 Implemented: Argon2 password hashing, email normalization/validation, generic invalid-login responses, signed expiring access tokens, active-account checks, safe profile serialization, role-based route protection and automated tests.
 
-Not implemented yet: email ownership verification, password reset, refresh tokens, logout/token revocation, rate limiting, account lockout, MFA, admin provisioning UI, and production secret management. These should be considered before public production launch. Stateless access tokens remain valid until expiry unless the account is deactivated; there is no token revocation store yet.
+Not implemented yet: email ownership verification, password reset, refresh tokens, rate limiting, account lockout, MFA, admin provisioning UI, and production secret management. These should be considered before public production launch. Logout stores a fingerprint until expiry and protected endpoints reject revoked tokens. Other sessions stay active.

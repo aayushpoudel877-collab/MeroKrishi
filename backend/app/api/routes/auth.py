@@ -1,15 +1,21 @@
 """Registration, login and current-account endpoints."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import CurrentUser
-from app.core.security import create_access_token, hash_password, verify_password
-from app.db.models import User
+from app.api.deps import BearerCredentials, CurrentUser, token_fingerprint
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
+from app.db.models import RevokedAccessToken, User
 from app.db.session import get_db
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
@@ -75,3 +81,21 @@ def login(payload: LoginRequest, db: DatabaseSession) -> TokenResponse:
 def read_current_user(user: CurrentUser) -> User:
     """Return the authenticated user's safe public profile."""
     return user
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    _user: CurrentUser, credentials: BearerCredentials, db: DatabaseSession
+) -> Response:
+    """Revoke the current signed token without affecting other sessions."""
+    assert credentials is not None
+    token = credentials.credentials
+    # CurrentUser has already validated this token, including its signature and expiry.
+    expires_at = datetime.fromtimestamp(decode_access_token(token, verify_expiry=False)["exp"], UTC)
+    db.execute(delete(RevokedAccessToken).where(RevokedAccessToken.expires_at <= datetime.now(UTC)))
+    db.add(RevokedAccessToken(digest=token_fingerprint(token), expires_at=expires_at))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()  # A concurrent logout can already have revoked this fingerprint.
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -5,8 +5,8 @@ This checklist follows the uploaded BIT FYP guidelines. A planned item is not ma
 ## Project rules
 
 - [x] Individual project scope; custom web application.
-- [ ] Complete frontend, backend and database.
-- [ ] Trained and evaluated AI/ML models.
+- [x] Frontend, backend and PostgreSQL integrated in the local demo.
+- [x] Crop Random Forest and price candidates trained and evaluated on the committed datasets.
 - [ ] Deploy the working system.
 - [ ] Complete testing and documentation.
 
@@ -15,25 +15,27 @@ This checklist follows the uploaded BIT FYP guidelines. A planned item is not ma
 | Part | Project choice | Guideline fit |
 |---|---|---|
 | Backend | Python + FastAPI | Allowed |
-| Frontend | React + Tailwind CSS | Allowed |
+| Frontend | React + CSS + Chart.js | Allowed |
 | Database | PostgreSQL | Recommended |
 | ML | scikit-learn | Supports listed ML algorithms |
 
-PostgreSQL remains the planned web database.
+PostgreSQL is the web database. The interface uses React and CSS with Chart.js.
 
 ## Required system components
 
-- [ ] Responsive UI/UX.
+- [x] Responsive React UI with English and Nepali navigation.
 - [ ] Secure API and authentication.
-- [ ] PostgreSQL database and ERD.
+- [x] PostgreSQL migrations and [ERD](ARCHITECTURE.md).
 - [x] Crop dataset, validation and training pipeline added.
-- [ ] Crop model full evaluation reviewed and reported.
+- [x] [Crop model benchmark evaluation](../backend/reports/crop_model_evaluation.md).
 - [x] Kalimati historical price extract and validation added.
-- [ ] Seven-day price forecasting model.
-- [ ] Admin CSV import and model evaluation workflow.
+- [x] Seven-day historical price baseline with evaluation by calendar horizon.
+- [ ] Current verified daily data and independent evaluation.
+- [x] Admin CSV import and crop model evaluation view.
+- [ ] Admin-managed retraining and model promotion.
 - [ ] Unit and integration test coverage for all main flows.
 - [ ] Deployment.
-- [ ] User guide and deployment instructions.
+- [x] Local demo walkthrough and [deployment instructions](DEPLOYMENT.md).
 
 ## GitHub requirements
 
@@ -52,7 +54,7 @@ PostgreSQL remains the planned web database.
 - [ ] Model training/evaluation report with actual full-run metrics.
 - [x] Initial dataset provenance and quality report.
 - [ ] Full test report.
-- [ ] APA final report.
+- [ ] APA final report. A [chapter draft](FYP_REPORT_DRAFT.md) is available.
 - [ ] User and deployment guides.
 - [ ] Presentation slides.
 

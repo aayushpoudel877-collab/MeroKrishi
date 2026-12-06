@@ -1,0 +1,62 @@
+name: Local demo
+
+on:
+  push:
+    branches: [main, "feature/fyp-demo"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: demo-ci-database-password
+      MEROKRISHI_JWT_SECRET: demo-ci-signing-secret-with-at-least-32-bytes
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Build and start the demo
+        run: docker compose -f compose.demo.yml up --build --wait --wait-timeout 180
+      - name: Verify local deployment
+        run: python3 backend/scripts/smoke_demo.py
+      - name: Verify PostgreSQL data survives a service restart
+        run: |
+          docker compose -f compose.demo.yml stop web postgres
+          docker compose -f compose.demo.yml up --wait --wait-timeout 180
+          python3 backend/scripts/smoke_demo.py --after-restart
+      - name: Grant administration to the demo-only test account
+        run: |
+          docker compose -f compose.demo.yml exec -T postgres psql -v ON_ERROR_STOP=1 -U merokrishi -d merokrishi -c "UPDATE users SET role='admin' WHERE email='smoke@example.com';"
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install Chromium test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/demo-browser" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/demo-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Exercise the dashboard in Chromium
+        run: NODE_PATH="$RUNNER_TEMP/demo-browser/node_modules" node frontend/tests/demo-browser.cjs
+      - name: Save desktop and mobile screenshots
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: demo-screenshots
+          path: demo-screenshots/
+          if-no-files-found: error
+      - name: Export editable report and presentation drafts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fyp-docs"
+          "$RUNNER_TEMP/fyp-docs/bin/pip" install python-docx python-pptx
+          "$RUNNER_TEMP/fyp-docs/bin/python" docs/export_submission.py
+      - name: Save editable FYP drafts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fyp-submission-drafts
+          path: fyp-submission/
+          if-no-files-found: error
+      - name: Inspect service logs on failure
+        if: failure()
+        run: docker compose -f compose.demo.yml logs --no-color
+      - name: Stop demo services
+        if: always()
+        run: docker compose -f compose.demo.yml down -v

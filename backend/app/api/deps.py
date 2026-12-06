@@ -1,5 +1,6 @@
 """Reusable authentication and authorization dependencies."""
 
+from hashlib import sha256
 from typing import Annotated
 
 import jwt
@@ -8,15 +9,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
-from app.db.models import User
+from app.db.models import RevokedAccessToken, User
 from app.db.session import get_db
 
 bearer_scheme = HTTPBearer(auto_error=False)
 DatabaseSession = Annotated[Session, Depends(get_db)]
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
 
 
 def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+    credentials: BearerCredentials,
     db: DatabaseSession,
 ) -> User:
     """Resolve the bearer token to an active database user."""
@@ -34,10 +36,18 @@ def get_current_user(
     except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
         raise unauthorized from None
 
+    if db.get(RevokedAccessToken, token_fingerprint(credentials.credentials)) is not None:
+        raise unauthorized
+
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise unauthorized
     return user
+
+
+def token_fingerprint(token: str) -> str:
+    """Store only a SHA-256 fingerprint of the signed token."""
+    return sha256(token.encode("utf-8")).hexdigest()
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

@@ -1,0 +1,77 @@
+const assert = require('node:assert/strict');
+const { mkdir } = require('node:fs/promises');
+const { chromium } = require('playwright');
+
+async function main() {
+  await mkdir('demo-screenshots', { recursive: true });
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const browserErrors = [];
+    page.on('pageerror', error => browserErrors.push(error.message));
+    await page.goto('http://127.0.0.1:8000');
+    await page.getByRole('heading', { name: 'Tomato may cost more in 7 days' }).waitFor();
+    assert.equal(await page.locator('.outlook-list li').count(), 3);
+    await page.getByText('These estimates use fictional prices for practice.').waitFor();
+    await page.screenshot({ path: 'demo-screenshots/market-prices.png', fullPage: true });
+    await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
+    await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
+    await page.getByLabel('Vegetable').waitFor();
+    await page.locator('canvas').waitFor();
+    await page.getByRole('button', { name: 'Get forecast' }).click();
+    await page.getByRole('button', { name: 'Show historical demo' }).click();
+    await page.getByRole('heading', { name: 'Historical forecast demonstration' }).waitFor();
+    assert.equal(await page.locator('.forecast li').count(), 7);
+    await page.screenshot({ path: 'demo-screenshots/historical-forecast.png', fullPage: true });
+
+    await page.getByRole('button', { name: 'Crop advice' }).click();
+    await page.getByRole('button', { name: 'Create an account' }).click();
+    await page.getByLabel('Full name').fill('Browser Demo Farmer');
+    await page.getByLabel('Email').fill('browser-smoke@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('browser-smoke-demo-password');
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.getByRole('button', { name: 'Fill demo values' }).click();
+    await page.getByRole('button', { name: 'Recommend crops' }).click();
+    await page.locator('.rankings li').nth(2).waitFor();
+    assert.equal(await page.locator('.rankings li').count(), 3);
+    await page.screenshot({ path: 'demo-screenshots/crop-advice.png', fullPage: true });
+    await page.getByRole('button', { name: 'My history' }).click();
+    await page.locator('.history-item').waitFor();
+    const revoke = page.waitForResponse(response => response.url().endsWith('/auth/logout'));
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    assert.equal((await revoke).status(), 204);
+    await page.getByRole('banner').getByRole('button', { name: 'Sign in' }).click();
+    await page.getByLabel('Email').fill('smoke@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('smoke-only-passphrase');
+    await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Administration' }).click();
+    await page.getByRole('button', { name: 'View evaluation' }).click();
+    await page.getByText('Random Forest accuracy', { exact: true }).waitFor();
+    await page.getByLabel('CSV file').setInputFiles({
+      name: 'browser-fixture.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        'commodity,date,unit,minimum_npr,maximum_npr,average_npr\nBrowser Fixture,2020-01-02,kg,10,20,15\n',
+      ),
+    });
+    await page.getByLabel('Source name').fill('Isolated browser test fixture');
+    await page.getByRole('button', { name: 'Validate and import' }).click();
+    await page.getByRole('status').filter({ hasText: 'Imported 1' }).waitFor();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.getByRole('heading', { name: '7-day price outlook' }).waitFor();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'नेपाली' }).click();
+    await page.getByRole('heading', { name: 'बजार मूल्य' }).waitFor();
+    await page.getByText('नमुना तथ्याङ्क', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.screenshot({ path: 'demo-screenshots/nepali-mobile.png', fullPage: true });
+    assert.deepEqual(browserErrors, [], 'The dashboard raised an uncaught JavaScript error');
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -10,8 +10,10 @@ The API base path is `/api/v1`. Implemented and planned routes are listed separa
 | GET | `/api/v1/health/ready` | Public | Database readiness check |
 | POST | `/api/v1/auth/register` | Public | Farmer registration |
 | POST | `/api/v1/auth/login` | Public | Bearer-token login |
+| POST | `/api/v1/auth/logout` | Authenticated | Revoke the presented token |
 | GET | `/api/v1/auth/me` | Authenticated | Safe profile |
 | GET | `/api/v1/admin/access-check` | Admin | Authorization check |
+| GET | `/api/v1/admin/models/evaluations` | Admin | Verified serving crop model evaluation |
 | POST | `/api/v1/admin/prices/upload` | Admin | Validated, transactional CSV import |
 | POST | `/api/v1/crop/recommendations` | Authenticated | Persisted crop recommendation |
 | GET | `/api/v1/history/recommendations` | Authenticated | Owner-scoped, paginated crop history |
@@ -23,9 +25,7 @@ The API base path is `/api/v1`. Implemented and planned routes are listed separa
 
 | Method | Full path | Access | Requirement |
 |---|---|---|---|
-| POST | `/api/v1/auth/logout` | Authenticated | Token revocation |
 | POST | `/api/v1/admin/models/retrain` | Admin | FR9 |
-| GET | `/api/v1/admin/models/evaluations` | Admin | FR9 |
 | POST | `/api/v1/admin/models/{model_id}/activate` | Admin | Controlled model promotion |
 
 FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. Crop recommendations must continue to accept manual weather inputs.
@@ -74,9 +74,9 @@ The complete file is validated before insertion. A malformed row or a conflict w
 
 ## Price forecast
 
-`GET /api/v1/prices/{commodity}/forecast` supports `grade`, `market` and `horizon` (1–7). At least 30 valid observations are required. The current production serving method is explicitly the previous-observation persistence baseline, not the Random Forest. It assumes the latest observed price persists and is not a guarantee or a market recommendation.
+`GET /api/v1/prices/{commodity}/forecast` supports `grade`, `market`, `horizon` (1–7) and explicit `historical=true` demonstration mode. At least 30 valid observations are required. The current production serving method is explicitly the previous-observation persistence baseline, not the Random Forest. It assumes the latest observed price persists and is not a guarantee or a market recommendation.
 
-Forecasting is refused with HTTP 409 if the latest observation is more than 30 days old. This guard is essential because the committed Kalimati dataset ends on 2021-05-13. Import a recent, verified dataset before forecasts can be generated. Forecast runs and points are persisted with model/data provenance. The current one-step backtest does not establish seven-day predictive accuracy; rolling-origin evaluation remains required before claiming validated seven-day performance.
+By default the API returns HTTP 409 if the observation cutoff would make the forecast start before today. Set `historical=true` to replay a baseline forecast from that observation. The response returns its original dates and `data_is_current=false`. The bundled archive ends on 2021-05-13. Forecast runs and points are persisted with model/data provenance. Training also evaluates the persistence baseline at each of seven calendar-day horizons using observed test dates only.
 
 ## Common errors
 
