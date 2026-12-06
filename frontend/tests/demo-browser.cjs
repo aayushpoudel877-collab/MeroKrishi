@@ -18,6 +18,11 @@ async function main() {
     await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
     await page.getByLabel('Vegetable').waitFor();
     await page.locator('canvas').waitFor();
+    await page.getByLabel('To', { exact: true }).fill('1900-01-01');
+    await page.getByRole('button', { name: 'Filter dates' }).click();
+    await page.getByText('No prices were recorded in this date range.').waitFor();
+    await page.getByRole('button', { name: 'Clear dates' }).click();
+    await page.locator('canvas').waitFor();
     await page.getByRole('button', { name: 'Get forecast' }).click();
     await page.getByRole('button', { name: 'Show historical demo' }).click();
     await page.getByRole('heading', { name: 'Historical forecast demonstration' }).waitFor();

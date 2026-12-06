@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -58,6 +59,14 @@ def _decimal(value: str, field: str, row_number: int) -> Decimal:
     return number
 
 
+def _csv_rows(reader: csv.DictReader) -> Iterator[dict]:
+    """Keep parser failures within the same validation contract as invalid values."""
+    try:
+        yield from reader
+    except csv.Error as exc:
+        raise PriceImportError(f"Line {reader.line_num + 1}: invalid CSV ({exc})") from exc
+
+
 def parse_price_csv(
     content: bytes,
     *,
@@ -74,10 +83,17 @@ def parse_price_csv(
     except UnicodeDecodeError:
         raise PriceImportError("CSV must use UTF-8 encoding") from None
 
-    reader = csv.DictReader(io.StringIO(decoded, newline=""))
-    if reader.fieldnames is None:
+    if any("\x00" in value for value in (decoded, source_name, source_url or "")):
+        raise PriceImportError("CSV and source information cannot contain null characters")
+
+    reader = csv.DictReader(io.StringIO(decoded, newline=""), strict=True)
+    try:
+        fieldnames = reader.fieldnames
+    except csv.Error as exc:
+        raise PriceImportError(f"Invalid CSV header ({exc})") from exc
+    if fieldnames is None:
         raise PriceImportError("CSV header row is missing")
-    headers = [header.strip() for header in reader.fieldnames if header]
+    headers = [header.strip() for header in fieldnames if header]
     if len(headers) != len(set(headers)):
         raise PriceImportError("CSV contains duplicate column names")
     header_set = set(headers)
@@ -90,7 +106,7 @@ def parse_price_csv(
 
     records: list[dict] = []
     seen: set[tuple[str, str, date]] = set()
-    for row_number, raw in enumerate(reader, start=2):
+    for row_number, raw in enumerate(_csv_rows(reader), start=2):
         if row_number > MAX_IMPORT_ROWS + 1:
             raise PriceImportError(f"CSV exceeds the {MAX_IMPORT_ROWS} row limit")
         if None in raw:

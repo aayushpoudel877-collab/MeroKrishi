@@ -282,3 +282,32 @@ def test_forecast_with_elapsed_dates_requires_historical_mode(price_api, monkeyp
     assert historical.json()["items"][0]["forecast_date"] == (
         observed_through + timedelta(days=1)
     ).isoformat()
+
+
+def test_history_for_existing_series_returns_empty_page_for_outside_dates(price_api) -> None:
+    client, _session, _farmer_token, _admin_token = price_api
+
+    response = client.get(
+        "/api/v1/prices/Tomato%20Big%28Nepali%29/history?end_date=1900-01-01"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["total"] == 0
+    assert response.json()["data_through_date"] == date.today().isoformat()
+    assert client.get("/api/v1/prices/Unknown/history").status_code == 404
+
+
+@pytest.mark.parametrize("row", [b'"unterminated', b"x" * 200_000, b"Tom\x00ato,2024-01-01,kg,10,20,15"])
+def test_invalid_csv_parser_input_returns_422(price_api, row) -> None:
+    client, session, _farmer_token, admin_token = price_api
+    before = session.query(PriceRecord).count()
+
+    response = client.post(
+        "/api/v1/admin/prices/upload",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        files={"file": ("bad.csv", CSV_HEADER.encode() + row, "text/csv")},
+    )
+
+    assert response.status_code == 422
+    assert session.query(PriceRecord).count() == before
