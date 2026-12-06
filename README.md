@@ -9,6 +9,10 @@ MeroKrishi is an individual BIT final-year project for Nepali farmers. It combin
 | Database | PostgreSQL 16, SQLAlchemy, Alembic |
 | Models | scikit-learn Random Forest for crop ranking, persistence baseline for price forecasts |
 
+## Farmer price outlook
+
+The landing page shows tomato, carrot and cabbage with a seven-day linear trend fitted to fictional daily prices. The sample bulletin derives its headline from the estimated change. Sample values live in the frontend fixture and carry a sample label in English and Nepali. Open **Browse recorded Kalimati prices** for the separate database-backed history and forecast tools.
+
 ## Run the local demo
 
 Install Docker Desktop or Docker Engine with Compose V2. From the repository root, copy `.env.example` to `.env`, then replace the demo database password and JWT secret with private values. Use a JWT secret of at least 32 bytes. On the first build Docker installs dependencies, trains and verifies the crop model, runs the PostgreSQL migration, and imports the bundled historical prices.

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Chart from 'chart.js/auto';
 import './style.css';
+import { buildSampleOutlook } from './sample-outlook.mjs';
 
 const fields = [
   ['nitrogen', 'Nitrogen (N)', 'नाइट्रोजन (N)', 90],
@@ -184,6 +185,54 @@ function PriceChart({ items, label }) {
     return () => chart.destroy();
   }, [items, label]);
   return <div className="chart"><canvas ref={canvas} role="img" aria-label={label} /></div>;
+}
+
+const sampleOutlook = buildSampleOutlook();
+
+function MarketOutlook({ tr, language, revision }) {
+  const [showRecords, setShowRecords] = useState(false);
+  const rising = sampleOutlook.find(item => item.direction === 'up');
+  const format = new Intl.NumberFormat(language === 'ne' ? 'ne-NP' : 'en-NP', {
+    maximumFractionDigits: 1,
+  });
+  const directionLabels = {
+    up: tr('Likely to rise', 'बढ्ने अनुमान'),
+    down: tr('Likely to fall', 'घट्ने अनुमान'),
+    flat: tr('Likely to stay steady', 'स्थिर रहने अनुमान'),
+  };
+
+  return <>
+    <section className="market-outlook" aria-labelledby="outlook-title">
+      <div className="outlook-heading">
+        <h2 id="outlook-title">{tr('7-day price outlook', '७ दिनको मूल्य अनुमान')}</h2>
+        <span className="sample-label">{tr('Sample data', 'नमुना तथ्याङ्क')}</span>
+      </div>
+      <p className="sample-note">{tr(
+        'These estimates use fictional prices for practice.',
+        'यी अनुमान अभ्यासका लागि बनाइएका काल्पनिक मूल्यमा आधारित छन्।',
+      )}</p>
+      {rising && <div className="market-update">
+        <span>{tr('Market update · Sample', 'बजार अपडेट · नमुना')}</span>
+        <h3>{tr(rising.en + ' may cost more in 7 days', '७ दिनमा ' + rising.ne + 'को मूल्य बढ्न सक्छ')}</h3>
+        <p>{tr(
+          'The sample price has been rising. The same trend would put it near Rs ' + format.format(rising.estimate) + ' per kg.',
+          'नमुना मूल्य बढ्दै गएको छ। यही क्रम रहेमा प्रति किलो करिब रु. ' + format.format(rising.estimate) + ' पुग्न सक्छ।',
+        )}</p>
+      </div>}
+      <ul className="outlook-list">
+        {sampleOutlook.map(item => <li key={item.id}>
+          <div><strong>{tr(item.en, item.ne)}</strong><span className={'direction direction-' + item.direction}>{directionLabels[item.direction]}</span></div>
+          <dl><div><dt>{tr('Last sample price', 'पछिल्लो नमुना मूल्य')}</dt><dd>{format.format(item.last)}</dd></div>
+          <div><dt>{tr('In 7 days', '७ दिनपछि')}</dt><dd>{format.format(item.estimate)}</dd></div></dl>
+        </li>)}
+      </ul>
+      <p className="market-unit">{tr('Prices in rupees per kilo', 'मूल्य प्रति किलो रुपैयाँमा')}</p>
+    </section>
+    <details className="market-records" onToggle={event => setShowRecords(event.currentTarget.open)}>
+      <summary>{tr('Browse recorded Kalimati prices', 'कालीमाटीको वास्तविक मूल्य अभिलेख हेर्नुहोस्')}</summary>
+      {showRecords && <Prices tr={tr} revision={revision} />}
+    </details>
+  </>;
 }
 
 function Prices({ tr, revision }) {
@@ -398,11 +447,11 @@ function App() {
     </div></header>
     <main className="shell">
       {signOutError && <p className="error" role="alert">{signOutError}</p>}
-      <h1>{tr('Farm planning', 'खेती योजना')}</h1>
+      <h1>{page === 'prices' ? tr('Market prices', 'बजार मूल्य') : tr('Farm planning', 'खेती योजना')}</h1>
       <nav aria-label={tr('Main navigation', 'मुख्य नेभिगेसन')}>
         {tabs.map(([key, en, ne]) => <button key={key} className={page === key ? 'selected' : 'secondary'} aria-current={page === key ? 'page' : undefined} onClick={() => setTab(key)}>{tr(en, ne)}</button>)}
       </nav>
-      {page === 'prices' && <Prices tr={tr} revision={revision} />}
+      {page === 'prices' && <MarketOutlook tr={tr} language={language} revision={revision} />}
       {(page === 'account' || (!session && ['crop', 'history'].includes(page))) &&
         <Account tr={tr} onLogin={next => { setSession(next); if (page === 'account') setTab('crop'); }} />}
       {session && page === 'crop' && <Crop tr={tr} request={request} />}

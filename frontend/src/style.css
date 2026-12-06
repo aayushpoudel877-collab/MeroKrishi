@@ -54,3 +54,33 @@ th, td { padding: .6rem; border-bottom: 1px solid #e3ebe4; }
 .code { font-family: monospace; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .columns { grid-template-columns: 1fr; } }
 @media (max-width: 370px) { .fields { grid-template-columns: 1fr; } }
+
+
+.market-outlook { max-width: 780px; }
+.outlook-heading { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.outlook-heading h2 { margin: 0; }
+.sample-label { padding: .15rem .55rem; background: #f5e9cb; color: #634710; border-radius: .3rem; font-size: .83rem; font-weight: 700; }
+.sample-note { margin: .4rem 0 1rem; }
+.market-update { background: #e8f1e7; border-left: 4px solid #367957; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.market-update > span { font-size: .85rem; font-weight: 700; }
+.market-update h3 { font-size: clamp(1.25rem, 3vw, 1.65rem); margin: .3rem 0; }
+.market-update p { margin: .25rem 0 0; }
+.outlook-list { list-style: none; margin: 0; padding: 0 1rem; background: #fff; border: 1px solid #d8e5db; border-radius: .5rem; }
+.outlook-list li { display: grid; grid-template-columns: minmax(0, 1fr) 1fr; gap: .75rem; align-items: center; padding: .8rem 0; }
+.outlook-list li + li { border-top: 1px solid #e3ebe4; }
+.outlook-list li strong { display: block; font-size: 1.1rem; }
+.direction { font-size: .88rem; font-weight: 650; }
+.direction-up { color: #974019; }
+.direction-down { color: #255f49; }
+.direction-flat { color: #4f5952; }
+.outlook-list dl { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 0; }
+.outlook-list dt, .market-unit { font-size: .83rem; color: #425849; }
+.outlook-list dd { margin: .12rem 0 0; font-size: 1.16rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.market-unit { margin: .35rem 0 1.2rem; }
+.market-records { max-width: 780px; }
+.market-records > summary { padding: .75rem 1rem; min-height: 44px; border: 1px solid #a2b9a9; border-radius: .45rem; background: #fff; font-weight: 650; }
+.market-records > .panel { margin-top: .65rem; }
+@media (max-width: 420px) {
+  .outlook-list { padding-inline: .75rem; }
+  .outlook-list li { grid-template-columns: 1fr; gap: .35rem; }
+}
