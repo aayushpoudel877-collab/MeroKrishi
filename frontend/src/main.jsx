@@ -13,14 +13,15 @@ const fields = [
   ['rainfall', 'Rainfall (mm)', 'वर्षा (mm)', 200],
 ];
 
-async function api(path, { token, json, form, signal } = {}) {
+async function api(path, { token, json, form, signal, method } = {}) {
   const headers = {};
   if (token) headers.Authorization = 'Bearer ' + token;
   if (json) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api/v1' + path, {
-    method: json || form ? 'POST' : 'GET',
+    method: method || (json || form ? 'POST' : 'GET'),
     headers, signal, body: json ? JSON.stringify(json) : form,
   });
+  if (response.status === 204) return null;
   const body = await response.json();
   if (!response.ok) {
     const detail = Array.isArray(body.detail)
@@ -318,6 +319,8 @@ function App() {
   const [tab, setTab] = useState('prices');
   const [session, setSession] = useState(null);
   const [revision, setRevision] = useState(0);
+  const [signOutError, setSignOutError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const tr = (en, ne) => language === 'en' ? en : ne;
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
@@ -336,6 +339,20 @@ function App() {
     }
   }, [session]);
 
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError('');
+    try {
+      await request('/auth/logout', { method: 'POST' });
+      setSession(null);
+      setTab('prices');
+    } catch (failure) {
+      if (failure.status !== 401) setSignOutError(failure.message);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   const tabs = [
     ['prices', 'Market prices', 'बजार मूल्य'],
     ['crop', 'Crop advice', 'बाली सल्लाह'],
@@ -351,11 +368,12 @@ function App() {
         <button className="secondary" onClick={() => setLanguage(language === 'en' ? 'ne' : 'en')}>{tr('नेपाली', 'English')}</button>
         {session ? <>
           <span>{session.user.full_name}</span>
-          <button className="secondary" onClick={() => { setSession(null); setTab('prices'); }}>{tr('Sign out', 'लगआउट')}</button>
+          <button className="secondary" disabled={signingOut} onClick={signOut}>{tr('Sign out', 'लगआउट')}</button>
         </> : <button onClick={() => setTab('account')}>{tr('Sign in', 'लगइन')}</button>}
       </div>
     </div></header>
     <main className="shell">
+      {signOutError && <p className="error" role="alert">{signOutError}</p>}
       <h1>{tr('Farm planning', 'खेती योजना')}</h1>
       <nav aria-label={tr('Main navigation', 'मुख्य नेभिगेसन')}>
         {tabs.map(([key, en, ne]) => <button key={key} className={page === key ? 'selected' : 'secondary'} aria-current={page === key ? 'page' : undefined} onClick={() => setTab(key)}>{tr(en, ne)}</button>)}

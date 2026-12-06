@@ -262,3 +262,14 @@ def test_jwt_secret_is_required(monkeypatch) -> None:
 
     with pytest.raises(RuntimeError, match="must be configured"):
         get_jwt_secret()
+
+
+def test_logout_revokes_only_the_presented_token(auth_client) -> None:
+    client, _session = auth_client
+    register_user(client)
+    first = {"Authorization": f"Bearer {login_user(client)}"}
+    second = {"Authorization": f"Bearer {login_user(client)}"}
+
+    assert client.post("/api/v1/auth/logout", headers=first).status_code == 204
+    assert client.get("/api/v1/auth/me", headers=first).status_code == 401
+    assert client.get("/api/v1/auth/me", headers=second).status_code == 200

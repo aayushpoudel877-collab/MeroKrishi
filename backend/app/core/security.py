@@ -2,6 +2,7 @@
 
 import os
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import jwt
 from dotenv import load_dotenv
@@ -57,6 +58,7 @@ def create_access_token(user_id: int) -> tuple[str, int]:
     expires_at = now + timedelta(minutes=lifetime_minutes)
     claims = {
         "sub": str(user_id),
+        "jti": uuid4().hex,
         "type": "access",
         "iss": JWT_ISSUER,
         "iat": now,
@@ -66,14 +68,14 @@ def create_access_token(user_id: int) -> tuple[str, int]:
     return token, lifetime_minutes * 60
 
 
-def decode_access_token(token: str) -> dict:
+def decode_access_token(token: str, *, verify_expiry: bool = True) -> dict:
     """Validate an access token and return its claims."""
     claims = jwt.decode(
         token,
         get_jwt_secret(),
         algorithms=[JWT_ALGORITHM],
         issuer=JWT_ISSUER,
-        options={"require": ["sub", "type", "iss", "iat", "exp"]},
+        options={"require": ["sub", "type", "iss", "iat", "exp"], "verify_exp": verify_expiry},
     )
     if claims.get("type") != "access":
         raise jwt.InvalidTokenError("Unsupported token type")

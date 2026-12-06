@@ -21,6 +21,10 @@ erDiagram
   MODEL_VERSIONS o|--o{ CROP_RECOMMENDATIONS : identifies
   MODEL_VERSIONS o|--o{ FORECAST_RUNS : identifies
   FORECAST_RUNS ||--o{ FORECAST_POINTS : contains
+  REVOKED_ACCESS_TOKENS {
+    string digest PK
+    datetime expires_at
+  }
   PRICE_RECORDS {
     int id PK
     string commodity
@@ -56,4 +60,4 @@ The price view lists available database series and charts dated wholesale observ
 
 ## Boundaries
 
-React holds the short-lived bearer token in memory. Argon2 hashes passwords. FastAPI checks account activity and role against PostgreSQL for protected requests. The browser discards the token on sign-out. Server-side revocation, email verification, password recovery, and the administrator model-promotion workflow remain pending.
+React holds the short-lived bearer token in memory. Argon2 hashes passwords. FastAPI checks account activity and role against PostgreSQL for protected requests. On sign-out, the API revokes the presented token and the browser discards it. Email verification, password recovery and the administrator model-promotion workflow remain pending.
