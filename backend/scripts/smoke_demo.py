@@ -39,7 +39,13 @@ def main(*, after_restart: bool) -> None:
     archived = [item for item in vegetables["items"] if item["last_observed_on"] <= "2021-05-13"]
     assert len(archived) == 4
     assert sum(item["observation_count"] for item in archived) == 10734
-    print("Additional market series available:", vegetables["total"] - len(archived))
+    current = [item for item in vegetables["items"] if item["last_observed_on"] > "2021-05-13"]
+    if current:
+        latest = max(item["last_observed_on"] for item in current)
+        bulletin = request("/prices/daily?" + urlencode({"day": latest}))
+        assert bulletin["day"] == latest and bulletin["items"]
+        assert all(row["source"] == "Kalimati Market Committee" for row in bulletin["items"])
+        print(f"Verified official bulletin for {latest}: {len(bulletin['items'])} per-kg observations")
     for item in archived:
         path = f"/prices/{quote(item['commodity'], safe='')}"
         series = {"grade": item["grade"], "market": item["market"]}
