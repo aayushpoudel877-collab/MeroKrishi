@@ -265,6 +265,11 @@ def forecast_vegetable_price(
             if model_version is None:
                 raise
 
+    # Older releases stored the complete input hash but omitted grade from metadata.
+    # The full hash includes grade on every observation, so an exact match identifies it.
+    if model_version.dataset_hash == dataset_hash and "grade" not in (model_version.metrics or {}):
+        model_version.metrics = {**(model_version.metrics or {}), "grade": grade}
+
     run = ForecastRun(
         commodity=commodity,
         market=market,
