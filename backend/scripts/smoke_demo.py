@@ -9,6 +9,8 @@ from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "http://127.0.0.1:8000"
+ARCHIVE_END = "2021-05-13"
+ARCHIVE_SERIES = {"Tomato Big(Nepali)", "Onion Dry (Indian)", "Carrot(Local)", "Cabbage(Local)"}
 
 
 def request(path: str, data: dict | None = None, token: str | None = None) -> dict:
@@ -36,10 +38,11 @@ def main(*, after_restart: bool) -> None:
         assert b'id="root"' in html and b'/assets/' in html
     assert request("/health/ready")["database"] == "connected"
     vegetables = request("/prices/vegetables")
-    archived = [item for item in vegetables["items"] if item["last_observed_on"] <= "2021-05-13"]
+    # The live bulletin extends these four archive series, so the archive is checked by date.
+    archived = [item for item in vegetables["items"] if item["commodity"] in ARCHIVE_SERIES]
     assert len(archived) == 4
-    assert sum(item["observation_count"] for item in archived) == 10734
-    current = [item for item in vegetables["items"] if item["last_observed_on"] > "2021-05-13"]
+    archive_total = 0
+    current = [item for item in vegetables["items"] if item["last_observed_on"] > ARCHIVE_END]
     if current:
         latest = max(item["last_observed_on"] for item in current)
         bulletin = request("/prices/daily?" + urlencode({"day": latest}))
@@ -49,23 +52,32 @@ def main(*, after_restart: bool) -> None:
     for item in archived:
         path = f"/prices/{quote(item['commodity'], safe='')}"
         series = {"grade": item["grade"], "market": item["market"]}
-        history = request(path + "/history?" + urlencode({**series, "limit": 2}))
-        last = history["items"][0]
-        assert len(history["items"]) == 2
-        assert history["total"] == item["observation_count"]
-        assert last["observed_on"] == item["last_observed_on"]
-        assert history["items"][1]["observed_on"] < last["observed_on"]
+        archive = request(path + "/history?" + urlencode({**series, "end_date": ARCHIVE_END, "limit": 2}))
+        last = archive["items"][0]
+        assert len(archive["items"]) == 2
+        assert last["observed_on"] <= ARCHIVE_END
+        assert archive["items"][1]["observed_on"] < last["observed_on"]
+        archive_total += archive["total"]
 
         query = urlencode(series)
-        expect_error(409, path + "/forecast?" + query)
-        forecast = request(path + "/forecast?" + query + "&historical=true")
+        if item["last_observed_on"] <= ARCHIVE_END:
+            expect_error(409, path + "/forecast?" + query)
+            forecast = request(path + "/forecast?" + query + "&historical=true")
+            assert forecast["data_is_current"] is False
+            assert forecast["forecast_as_of"] == last["observed_on"]
+            expected = Decimal(last["average_price"])
+        else:
+            forecast = request(path + "/forecast?" + query)
+            assert forecast["data_is_current"] is True
+            assert forecast["forecast_as_of"] >= item["last_observed_on"]
+            expected = None  # a refresh may add a newer price between requests
         assert len(forecast["items"]) == 7
-        assert forecast["data_is_current"] is False
-        assert forecast["forecast_as_of"] == last["observed_on"]
-        cutoff = date.fromisoformat(last["observed_on"])
+        cutoff = date.fromisoformat(forecast["forecast_as_of"])
         for offset, point in enumerate(forecast["items"], start=1):
             assert date.fromisoformat(point["forecast_date"]) == cutoff + timedelta(days=offset)
-            assert Decimal(point["predicted_price_npr_per_kg"]) == Decimal(last["average_price"])
+            if expected is not None:
+                assert Decimal(point["predicted_price_npr_per_kg"]) == expected
+    assert archive_total == 10734
 
     credentials = {"email": "smoke@example.com", "password": "smoke-only-passphrase"}
     if not after_restart:

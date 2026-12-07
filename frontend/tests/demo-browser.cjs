@@ -43,8 +43,13 @@ async function main() {
     await page.getByRole('button', { name: 'Clear dates' }).click();
     await page.locator('canvas').waitFor();
     await page.getByRole('button', { name: 'Get forecast' }).click();
-    await page.getByRole('button', { name: 'Show historical demo' }).click();
-    await page.getByRole('heading', { name: 'Historical forecast demonstration' }).waitFor();
+    // Once the live bulletin has extended the series, the forecast is current and needs no demo mode.
+    const historicalDemo = page.getByRole('button', { name: 'Show historical demo' });
+    await historicalDemo.or(page.locator('.forecast li').first()).waitFor();
+    if (await historicalDemo.isVisible()) {
+      await historicalDemo.click();
+      await page.getByRole('heading', { name: 'Historical forecast demonstration' }).waitFor();
+    }
     assert.equal(await page.locator('.forecast li').count(), 7);
     await page.screenshot({ path: 'demo-screenshots/historical-forecast.png', fullPage: true });
 
