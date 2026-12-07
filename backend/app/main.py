@@ -1,6 +1,8 @@
 """FastAPI application entry point for the agricultural decision-support API."""
 
+import asyncio
 import os
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Annotated
 
@@ -25,7 +27,24 @@ def get_allowed_origins() -> list[str]:
     return list(dict.fromkeys(origin for origin in origins if origin and origin != "*"))
 
 
+@asynccontextmanager
+async def lifespan(app):
+    from app.services.market_sync import sync_loop
+
+    task = None
+    if os.getenv("MEROKRISHI_MARKET_SYNC", "1") == "1":
+        task = asyncio.create_task(sync_loop())
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="MeroKrishi API",
     description="Crop recommendation and vegetable price forecasting for Nepali farmers.",
     version="0.1.0",

@@ -1,7 +1,7 @@
 """Public Kalimati vegetable price history and guarded forecast endpoints."""
 
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from typing import Annotated
@@ -27,6 +27,7 @@ from app.schemas.prices import (
     VegetableListResponse,
     VegetableOption,
 )
+from app.services.market_calendar import NEPAL_TIME, market_today
 
 router = APIRouter(prefix="/prices", tags=["vegetable prices"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
@@ -173,7 +174,7 @@ def forecast_vegetable_price(
             detail=f"At least {MIN_HISTORY} valid observations are required for forecasting",
         )
     data_through = records[-1].observed_on
-    today = date.today()
+    today = market_today()
     source_is_stale = data_through < today - timedelta(days=MAX_STALE_DAYS)
     data_is_current = data_through + timedelta(days=1) >= today
     if source_is_stale and not historical:
@@ -244,6 +245,7 @@ def forecast_vegetable_price(
             dataset_hash=dataset_hash,
             metrics={
                 "selected_model": "previous_observation_baseline",
+                "grade": grade,
                 "selection_reason": "Current validated serving baseline; not a fitted ML model.",
                 "forecast_method": "recursive persistence baseline",
             },
@@ -262,6 +264,11 @@ def forecast_vegetable_price(
             )
             if model_version is None:
                 raise
+
+    # Older releases stored the complete input hash but omitted grade from metadata.
+    # The full hash includes grade on every observation, so an exact match identifies it.
+    if model_version.dataset_hash == dataset_hash and "grade" not in (model_version.metrics or {}):
+        model_version.metrics = {**(model_version.metrics or {}), "grade": grade}
 
     run = ForecastRun(
         commodity=commodity,
@@ -313,3 +320,53 @@ def forecast_vegetable_price(
             for item in predictions
         ],
     )
+
+
+@router.get("/daily")
+def daily_market(day: date, db: DatabaseSession, market: str = "Kalimati"):
+    """Compare dated observations with the previous day and previously issued forecasts."""
+    if day <= date.min + timedelta(days=1):
+        raise HTTPException(status_code=422, detail="Choose a more recent market date")
+    yesterday = day - timedelta(days=1)
+    rows = db.scalars(select(PriceRecord).where(
+        PriceRecord.market == market, PriceRecord.observed_on.in_([yesterday, day])
+    )).all()
+    previous = {(r.commodity, r.grade, r.unit): r for r in rows if r.observed_on == yesterday}
+    counts = {
+        (name, grade, unit): count for name, grade, unit, count in db.execute(
+            select(PriceRecord.commodity, PriceRecord.grade, PriceRecord.unit, func.count())
+            .where(PriceRecord.market == market, PriceRecord.observed_on < day)
+            .group_by(PriceRecord.commodity, PriceRecord.grade, PriceRecord.unit)
+        )
+    }
+    cutoff = datetime.combine(day, time.min, NEPAL_TIME).astimezone(UTC)
+    issued = {}
+    for commodity, metrics, predicted in db.execute(
+        select(ForecastRun.commodity, ModelVersion.metrics, ForecastPoint.predicted_price)
+        .join(ForecastPoint, ForecastPoint.forecast_run_id == ForecastRun.id)
+        .join(ModelVersion, ModelVersion.id == ForecastRun.model_version_id)
+        .where(ForecastRun.market == market, ForecastPoint.forecast_date == day,
+               ForecastRun.data_through_date < day, ForecastRun.forecast_generated_at < cutoff)
+        .order_by(ForecastRun.forecast_generated_at.desc(), ForecastRun.id.desc())
+    ):
+        if metrics and "grade" in metrics:
+            issued.setdefault((commodity, metrics["grade"]), predicted)
+    items = []
+    for record in rows:
+        if record.observed_on != day:
+            continue
+        key = (record.commodity, record.grade, record.unit)
+        prior = previous.get(key)
+        actual = record.average_price
+        saved = issued.get((record.commodity, record.grade))
+        replay = prior.average_price if prior and counts[key] >= MIN_HISTORY else None
+        items.append({
+            "commodity": record.commodity, "grade": record.grade, "unit": record.unit,
+            "actual": actual, "change": actual - prior.average_price if prior else None,
+            "predicted": replay, "error": abs(actual - replay) if replay is not None else None,
+            "issued": saved, "issued_error": abs(actual - saved) if saved is not None else None,
+            "source": record.source_name,
+        })
+    items.sort(key=lambda r: (r["change"] is None, -(r["change"] or 0), r["commodity"], r["grade"]))
+    latest = db.scalar(select(func.max(PriceRecord.observed_on)).where(PriceRecord.market == market))
+    return {"day": day, "latest": latest, "items": items}

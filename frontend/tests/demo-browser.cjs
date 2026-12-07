@@ -9,10 +9,29 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const browserErrors = [];
     page.on('pageerror', error => browserErrors.push(error.message));
+    // Just before midnight in Nepal. Advance the real polling code without a minute-long sleep.
+    await page.clock.install({ time: new Date('2021-05-12T18:14:00Z') });
+    await page.clock.pauseAt(new Date('2021-05-12T18:14:30Z'));
     await page.goto('http://127.0.0.1:8000');
-    await page.getByRole('heading', { name: 'Tomato may cost more in 7 days' }).waitFor();
-    assert.equal(await page.locator('.outlook-list li').count(), 3);
-    await page.getByText('These estimates use fictional prices for practice.').waitFor();
+    await page.getByRole('heading', { name: 'Kalimati daily market' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Soil check' }).count(), 0);
+    const marketDate = page.getByLabel('Market date');
+    assert.equal(await marketDate.inputValue(), '2021-05-12');
+    const refreshed = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith('/prices/daily') && url.searchParams.get('day') === '2021-05-13';
+    });
+    await page.clock.fastForward(60000);
+    assert.equal((await refreshed).status(), 200);
+    const today = await marketDate.inputValue();
+    assert.equal(today, '2021-05-13');
+    await page.clock.resume();
+    await page.getByRole('button', { name: 'Yesterday', exact: true }).click();
+    assert.ok((await marketDate.inputValue()) < today);
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    assert.equal(await marketDate.inputValue(), today);
+    await marketDate.fill('2021-05-12');
+    await page.getByRole('columnheader', { name: 'Baseline estimate' }).waitFor();
     await page.screenshot({ path: 'demo-screenshots/market-prices.png', fullPage: true });
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
@@ -35,6 +54,33 @@ async function main() {
     await page.getByLabel('Email').fill('browser-smoke@example.com');
     await page.getByLabel('Password', { exact: true }).fill('browser-smoke-demo-password');
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Soil check' }).click();
+    const upload = page.locator('input[type=file]');
+    async function uploadColor(color) {
+      const encoded = await page.evaluate(fill => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 200;
+        const context = canvas.getContext('2d');
+        context.fillStyle = fill;
+        context.fillRect(0, 0, 200, 200);
+        return canvas.toDataURL('image/png').split(',')[1];
+      }, color);
+      await upload.setInputFiles({ name: 'field.png', mimeType: 'image/png', buffer: Buffer.from(encoded, 'base64') });
+    }
+    await uploadColor('#101010');
+    await page.getByText('Retake a clear photo in even daylight.').waitFor();
+    await uploadColor('#238823');
+    await page.getByText('Green cover fills much of the frame.', { exact: false }).waitFor();
+    await uploadColor('#80674f');
+    for (const [value, name] of [['wet', 'Wait before cultivating.'], ['dry', 'Moisten the bed before preparation.'], ['crumbly', 'This patch appears workable.']]) {
+      await page.getByRole('combobox').selectOption(value);
+      await page.getByRole('heading', { name, exact: true }).waitFor();
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.screenshot({ path: 'demo-screenshots/soil-mobile.png', fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.getByRole('button', { name: 'Crop advice' }).click();
     await page.getByRole('button', { name: 'Fill demo values' }).click();
     await page.getByRole('button', { name: 'Recommend crops' }).click();
     await page.locator('.rankings li').nth(2).waitFor();
@@ -65,7 +111,7 @@ async function main() {
     await page.getByRole('button', { name: 'Validate and import' }).click();
     await page.getByRole('status').filter({ hasText: 'Imported 1' }).waitFor();
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await page.getByRole('heading', { name: '7-day price outlook' }).waitFor();
+    await page.getByRole('heading', { name: 'Kalimati daily market' }).waitFor();
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.getByLabel('Vegetable').selectOption({ label: 'Browser/Fixture' });
     await page.locator('canvas').waitFor();
@@ -75,7 +121,7 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'नेपाली' }).click();
     await page.getByRole('heading', { name: 'बजार मूल्य' }).waitFor();
-    await page.getByText('नमुना तथ्याङ्क', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'कालीमाटी दैनिक बजार' }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.screenshot({ path: 'demo-screenshots/nepali-mobile.png', fullPage: true });
     assert.deepEqual(browserErrors, [], 'The dashboard raised an uncaught JavaScript error');

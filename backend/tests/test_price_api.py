@@ -1,7 +1,7 @@
 """API tests for price browsing, stale forecast protection and admin imports."""
 
 from collections.abc import Generator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -12,7 +12,14 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
-from app.db.models import AuditLog, PriceRecord, User
+from app.db.models import (
+    AuditLog,
+    ForecastPoint,
+    ForecastRun,
+    ModelVersion,
+    PriceRecord,
+    User,
+)
 from app.db.session import get_db
 from app.main import app
 
@@ -264,12 +271,7 @@ def test_forecast_with_elapsed_dates_requires_historical_mode(price_api, monkeyp
     client, _session, _farmer_token, _admin_token = price_api
     observed_through = date.today()
 
-    class MarketDate(date):
-        @classmethod
-        def today(cls):
-            return observed_through + timedelta(days=10)
-
-    monkeypatch.setattr(prices, "date", MarketDate)
+    monkeypatch.setattr(prices, "market_today", lambda: observed_through + timedelta(days=10))
     path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast"
 
     current = client.get(path)
@@ -338,3 +340,49 @@ def test_imported_names_with_slashes_are_available_by_query(price_api) -> None:
     assert history.json()["items"][0]["commodity"] == commodity
     assert forecast.status_code == 200
     assert len(forecast.json()["items"]) == 7
+
+
+def test_daily_market_keeps_issued_forecasts_separate_from_replays(price_api):
+    client, db, *_ = price_api
+    day = date.today()
+    cutoff = datetime.combine(day, time.min, timezone(timedelta(hours=5, minutes=45))).astimezone(UTC)
+    # Two eligible runs, an after-cutoff run, and an unrelated grade.
+    for index, (offset, grade, predicted) in enumerate([
+        (-60, "", 40), (-1, "", 41), (0, "", 42), (-1, "premium", 99),
+    ]):
+        version = ModelVersion(model_type="price", version=f"test-{index}",
+                               artifact_path="builtin:persistence", metrics={"grade": grade})
+        db.add(version)
+        db.flush()
+        run = ForecastRun(commodity="Tomato Big(Nepali)", market="Kalimati",
+                          model_version_id=version.id, data_through_date=day - timedelta(days=1),
+                          horizon_days=1, forecast_generated_at=cutoff + timedelta(seconds=offset))
+        db.add(run)
+        db.flush()
+        db.add(ForecastPoint(forecast_run_id=run.id, forecast_date=day, predicted_price=predicted))
+    db.commit()
+    result = client.get("/api/v1/prices/daily", params={"day": day.isoformat()})
+    assert result.status_code == 200
+    row = result.json()["items"][0]
+    for field, expected in {"actual": "43.4", "change": "0.1", "predicted": "43.3",
+                            "error": "0.1", "issued": "41", "issued_error": "2.4"}.items():
+        assert Decimal(str(row[field])) == Decimal(expected)
+    early = client.get("/api/v1/prices/daily?day=2020-01-01").json()["items"][0]
+    assert early["predicted"] is None and early["change"] is None and early["issued"] is None
+    empty = client.get("/api/v1/prices/daily?day=2000-01-01").json()
+    assert empty["items"] == [] and empty["latest"] == day.isoformat()
+
+
+def test_reused_legacy_forecast_version_recovers_grade_from_exact_history(price_api):
+    client, db, *_ = price_api
+    path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast?horizon=1"
+    first = client.get(path)
+    assert first.status_code == 200
+    version = db.query(ModelVersion).filter_by(version=first.json()["model_version"]).one()
+    version.metrics = {key: value for key, value in version.metrics.items() if key != "grade"}
+    db.commit()
+    second = client.get(path)
+    assert second.status_code == 200
+    assert second.json()["model_version"] == first.json()["model_version"]
+    db.refresh(version)
+    assert version.metrics["grade"] == ""
