@@ -271,12 +271,7 @@ def test_forecast_with_elapsed_dates_requires_historical_mode(price_api, monkeyp
     client, _session, _farmer_token, _admin_token = price_api
     observed_through = date.today()
 
-    class MarketDate(date):
-        @classmethod
-        def today(cls):
-            return observed_through + timedelta(days=10)
-
-    monkeypatch.setattr(prices, "date", MarketDate)
+    monkeypatch.setattr(prices, "market_today", lambda: observed_through + timedelta(days=10))
     path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast"
 
     current = client.get(path)
