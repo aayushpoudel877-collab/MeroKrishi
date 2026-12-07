@@ -11,7 +11,9 @@ MeroKrishi is an individual BIT final-year project for Nepali farmers. It combin
 
 ## Farmer price outlook
 
-The landing page shows tomato, carrot and cabbage with a seven-day linear trend fitted to fictional daily prices. The sample bulletin derives its headline from the estimated change. Sample values live in the frontend fixture and carry a sample label in English and Nepali. Open **Browse recorded Kalimati prices** for the separate database-backed history and forecast tools.
+The market page refreshes every minute. While the API is running it checks the Kalimati Market Committee bulletin at startup and every 30 minutes, converts the published Nepali date and imports per-kilogram rows. Install the current backend dependencies and allow outbound HTTPS to kalimatimarket.gov.np. Set `MEROKRISHI_MARKET_SYNC=0` for offline use. Days missed while the service is offline can be filled by CSV import.
+
+Choose Today, Yesterday or an earlier date to see observations and daily changes. Issued forecasts are matched by market, produce, grade and target date, using only forecasts generated before that day began in Nepal. Older forecast versions without grade metadata cannot be matched. The separately labeled baseline replays yesterday’s price after 30 observations. Signed-in users can screen a phone photo locally and follow a field squeeze test for a rough indication of workability.
 
 ## Run the local demo
 
