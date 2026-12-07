@@ -8,7 +8,7 @@ import io
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy import select
@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import AuditLog, PriceRecord
+from app.services.market_calendar import market_today
 
 REQUIRED_COLUMNS = {
     "commodity",
@@ -137,7 +138,7 @@ def parse_price_csv(
             raise PriceImportError(
                 f"Row {row_number}: prices must satisfy minimum_npr <= average_npr <= maximum_npr"
             )
-        if observed_on > datetime.now(timezone(timedelta(hours=5, minutes=45))).date():
+        if observed_on > market_today():
             raise PriceImportError(f"Row {row_number}: future market dates are not allowed")
         key = (commodity, grade, observed_on)
         if key in seen:
