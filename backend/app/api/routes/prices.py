@@ -1,7 +1,7 @@
 """Public Kalimati vegetable price history and guarded forecast endpoints."""
 
 import re
-from datetime import UTC, date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from hashlib import sha256
 from typing import Annotated
@@ -27,6 +27,7 @@ from app.schemas.prices import (
     VegetableListResponse,
     VegetableOption,
 )
+from app.services.market_calendar import NEPAL_TIME, market_today
 
 router = APIRouter(prefix="/prices", tags=["vegetable prices"])
 DatabaseSession = Annotated[Session, Depends(get_db)]
@@ -173,7 +174,7 @@ def forecast_vegetable_price(
             detail=f"At least {MIN_HISTORY} valid observations are required for forecasting",
         )
     data_through = records[-1].observed_on
-    today = date.today()
+    today = market_today()
     source_is_stale = data_through < today - timedelta(days=MAX_STALE_DAYS)
     data_is_current = data_through + timedelta(days=1) >= today
     if source_is_stale and not historical:
@@ -333,7 +334,7 @@ def daily_market(day: date, db: DatabaseSession, market: str = "Kalimati"):
             .group_by(PriceRecord.commodity, PriceRecord.grade, PriceRecord.unit)
         )
     }
-    cutoff = datetime.combine(day, time.min, timezone(timedelta(hours=5, minutes=45))).astimezone(UTC)
+    cutoff = datetime.combine(day, time.min, NEPAL_TIME).astimezone(UTC)
     issued = {}
     for commodity, metrics, predicted in db.execute(
         select(ForecastRun.commodity, ModelVersion.metrics, ForecastPoint.predicted_price)
