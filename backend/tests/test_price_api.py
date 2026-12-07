@@ -12,7 +12,14 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
-from app.db.models import AuditLog, ForecastPoint, ForecastRun, ModelVersion, PriceRecord, User
+from app.db.models import (
+    AuditLog,
+    ForecastPoint,
+    ForecastRun,
+    ModelVersion,
+    PriceRecord,
+    User,
+)
 from app.db.session import get_db
 from app.main import app
 
