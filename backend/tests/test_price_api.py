@@ -371,3 +371,18 @@ def test_daily_market_keeps_issued_forecasts_separate_from_replays(price_api):
     assert early["predicted"] is None and early["change"] is None and early["issued"] is None
     empty = client.get("/api/v1/prices/daily?day=2000-01-01").json()
     assert empty["items"] == [] and empty["latest"] == day.isoformat()
+
+
+def test_reused_legacy_forecast_version_recovers_grade_from_exact_history(price_api):
+    client, db, *_ = price_api
+    path = "/api/v1/prices/Tomato%20Big%28Nepali%29/forecast?horizon=1"
+    first = client.get(path)
+    assert first.status_code == 200
+    version = db.query(ModelVersion).filter_by(version=first.json()["model_version"]).one()
+    version.metrics = {key: value for key, value in version.metrics.items() if key != "grade"}
+    db.commit()
+    second = client.get(path)
+    assert second.status_code == 200
+    assert second.json()["model_version"] == first.json()["model_version"]
+    db.refresh(version)
+    assert version.metrics["grade"] == ""
