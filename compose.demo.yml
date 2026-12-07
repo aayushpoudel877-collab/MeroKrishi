@@ -19,6 +19,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      MEROKRISHI_MARKET_SYNC: ${MEROKRISHI_MARKET_SYNC:-1}
       MEROKRISHI_JWT_SECRET: ${MEROKRISHI_JWT_SECRET:?Set MEROKRISHI_JWT_SECRET in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
