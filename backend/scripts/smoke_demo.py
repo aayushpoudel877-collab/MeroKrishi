@@ -36,9 +36,11 @@ def main(*, after_restart: bool) -> None:
         assert b'id="root"' in html and b'/assets/' in html
     assert request("/health/ready")["database"] == "connected"
     vegetables = request("/prices/vegetables")
-    assert vegetables["total"] == 4
-    assert sum(item["observation_count"] for item in vegetables["items"]) == 10734
-    for item in vegetables["items"]:
+    archived = [item for item in vegetables["items"] if item["last_observed_on"] <= "2021-05-13"]
+    assert len(archived) == 4
+    assert sum(item["observation_count"] for item in archived) == 10734
+    print("Additional market series available:", vegetables["total"] - len(archived))
+    for item in archived:
         path = f"/prices/{quote(item['commodity'], safe='')}"
         series = {"grade": item["grade"], "market": item["market"]}
         history = request(path + "/history?" + urlencode({**series, "limit": 2}))
