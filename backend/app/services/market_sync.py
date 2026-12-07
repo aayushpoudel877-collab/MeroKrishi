@@ -21,6 +21,13 @@ MONTH_NAMES = (
 )
 MONTHS = {name: month for month, names in enumerate(MONTH_NAMES, 1) for name in names}
 DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+# Bulletin names of the bundled 2013-2021 series, so live rows extend that history.
+HISTORY_NAMES = {
+    "गोलभेडा ठूलो(नेपाली)": "Tomato Big(Nepali)",
+    "प्याज सुकेको (भारतीय)": "Onion Dry (Indian)",
+    "गाजर(लोकल)": "Carrot(Local)",
+    "बन्दा(लोकल)": "Cabbage(Local)",
+}
 
 
 def parse_bulletin(html: str) -> bytes:
@@ -46,7 +53,7 @@ def parse_bulletin(html: str) -> bytes:
         if len(cells) != 5 or re.sub(r"[.\s\u200c\u200d]", "", cells[1]) != "केजी":
             continue
         prices = [re.sub(r"^र[ूु]\.?\s*", "", value).replace(",", "") for value in cells[2:]]
-        writer.writerow([cells[0], published, "kg", *prices])
+        writer.writerow([HISTORY_NAMES.get(cells[0], cells[0]), published, "kg", *prices])
         imported += 1
     if not imported:
         raise ValueError("No per-kilogram observations in bulletin")
@@ -61,7 +68,9 @@ def sync_once():
         raise ValueError("Bulletin is unexpectedly large")
     content = parse_bulletin(document.decode("utf-8"))
     with SessionLocal() as db:
-        return import_price_csv(db, content, source_name="Kalimati Market Committee", source_url=URL)
+        return import_price_csv(
+            db, content, source_name="Kalimati Market Committee", source_url=URL, revise_same_source=True
+        )
 
 
 async def sync_loop():
