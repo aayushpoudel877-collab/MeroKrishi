@@ -9,11 +9,23 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const browserErrors = [];
     page.on('pageerror', error => browserErrors.push(error.message));
+    // Just before midnight in Nepal. Advance the real polling code without a minute-long sleep.
+    await page.clock.install({ time: new Date('2021-05-12T18:14:00Z') });
+    await page.clock.pauseAt(new Date('2021-05-12T18:14:30Z'));
     await page.goto('http://127.0.0.1:8000');
     await page.getByRole('heading', { name: 'Kalimati daily market' }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Soil check' }).count(), 0);
     const marketDate = page.getByLabel('Market date');
+    assert.equal(await marketDate.inputValue(), '2021-05-12');
+    const refreshed = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith('/prices/daily') && url.searchParams.get('day') === '2021-05-13';
+    });
+    await page.clock.fastForward(60000);
+    assert.equal((await refreshed).status(), 200);
     const today = await marketDate.inputValue();
+    assert.equal(today, '2021-05-13');
+    await page.clock.resume();
     await page.getByRole('button', { name: 'Yesterday', exact: true }).click();
     assert.ok((await marketDate.inputValue()) < today);
     await page.getByRole('button', { name: 'Today', exact: true }).click();
