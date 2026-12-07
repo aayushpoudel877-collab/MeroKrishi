@@ -43,6 +43,7 @@ class PriceImportResult:
     rows_inserted: int
     rows_unchanged: int
     source_name: str
+    rows_revised: int = 0
 
 
 def _decimal(value: str, field: str, row_number: int) -> Decimal:
@@ -174,11 +175,13 @@ def import_price_csv(
     source_name: str,
     source_url: str | None = None,
     actor_user_id: int | None = None,
+    revise_same_source: bool = False,
 ) -> PriceImportResult:
     """Validate the complete file, then insert it in one transaction.
 
     Existing identical observations are skipped. A conflicting observation aborts
-    the entire import rather than overwriting historical source data.
+    the entire import, unless revise_same_source is set and the stored row came from
+    the same source: then the source's later correction replaces it.
     """
     records, digest = parse_price_csv(content, source_name=source_name, source_url=source_url)
     commodities = {item["commodity"] for item in records}
@@ -196,7 +199,7 @@ def import_price_csv(
     }
 
     inserts: list[PriceRecord] = []
-    unchanged = 0
+    unchanged = revised = 0
     for item in records:
         key = (item["commodity"], item["grade"], item["observed_on"])
         previous = existing.get(key)
@@ -209,6 +212,11 @@ def import_price_csv(
             and previous.average_price == item["average_price"]
             and previous.unit == item["unit"]
         )
+        if not same_values and revise_same_source and previous.source_name == item["source_name"]:
+            for field in ("minimum_price", "maximum_price", "average_price", "unit"):
+                setattr(previous, field, item[field])
+            revised += 1
+            continue
         if not same_values:
             raise PriceImportError(
                 "Import conflicts with an existing observation for "
@@ -252,4 +260,5 @@ def import_price_csv(
         rows_inserted=len(inserts),
         rows_unchanged=unchanged,
         source_name=source_name[:160],
+        rows_revised=revised,
     )
