@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ForecastPoint, ForecastRun, ModelVersion, PriceRecord
 from app.db.session import get_db
+from app.ml.daily_ml import PREDICTIONS
 from app.ml.price_model import (
     MIN_HISTORY,
     PreviousObservationBaselineRegressor,
@@ -324,14 +325,14 @@ def forecast_vegetable_price(
 
 @router.get("/daily")
 def daily_market(day: date, db: DatabaseSession, market: str = "Kalimati"):
-    """Compare dated observations with the previous day and previously issued forecasts."""
+    """Compare dated observations with the previous market day and previously issued forecasts."""
     if day <= date.min + timedelta(days=1):
         raise HTTPException(status_code=422, detail="Choose a more recent market date")
-    yesterday = day - timedelta(days=1)
+    # Compare with the last market day before this one, so closed days do not blank the change.
     rows = db.scalars(select(PriceRecord).where(
-        PriceRecord.market == market, PriceRecord.observed_on.in_([yesterday, day])
-    )).all()
-    previous = {(r.commodity, r.grade, r.unit): r for r in rows if r.observed_on == yesterday}
+        PriceRecord.market == market, PriceRecord.observed_on.between(day - timedelta(days=10), day)
+    ).order_by(PriceRecord.observed_on)).all()
+    previous = {(r.commodity, r.grade, r.unit): r for r in rows if r.observed_on < day}
     counts = {
         (name, grade, unit): count for name, grade, unit, count in db.execute(
             select(PriceRecord.commodity, PriceRecord.grade, PriceRecord.unit, func.count())
@@ -351,6 +352,11 @@ def daily_market(day: date, db: DatabaseSession, market: str = "Kalimati"):
     ):
         if metrics and "grade" in metrics:
             issued.setdefault((commodity, metrics["grade"]), predicted)
+    current = PREDICTIONS.get("current")
+    learned = {}
+    if current is not None:
+        table = current["table"]
+        learned = dict(table.loc[table["date"] == pd.Timestamp(day), ["commodity", "ml"]].itertuples(index=False))
     items = []
     for record in rows:
         if record.observed_on != day:
@@ -365,8 +371,37 @@ def daily_market(day: date, db: DatabaseSession, market: str = "Kalimati"):
             "actual": actual, "change": actual - prior.average_price if prior else None,
             "predicted": replay, "error": abs(actual - replay) if replay is not None else None,
             "issued": saved, "issued_error": abs(actual - saved) if saved is not None else None,
+            "ml": _round(learned.get(record.commodity)),
+            "ml_error": _round(abs(float(actual) - learned[record.commodity])) if record.commodity in learned else None,
             "source": record.source_name,
         })
     items.sort(key=lambda r: (r["change"] is None, -(r["change"] or 0), r["commodity"], r["grade"]))
     latest = db.scalar(select(func.max(PriceRecord.observed_on)).where(PriceRecord.market == market))
     return {"day": day, "latest": latest, "items": items}
+
+
+def _round(value):
+    return None if value is None or pd.isna(value) else round(float(value), 2)
+
+
+@router.get("/predictions")
+def ml_predictions(commodity: Annotated[str | None, Query(max_length=120)] = None):
+    """Next-market-day predictions for every produce, and one produce's walk-forward history."""
+    current = PREDICTIONS.get("current")
+    if current is None:
+        raise HTTPException(status_code=503, detail="Predictions are being prepared. Try again in a minute.")
+    table = current["table"]
+    upcoming = table[table["actual"].isna()]
+    items = sorted(({
+        "commodity": row.commodity, "latest": _round(row.baseline), "predicted": _round(row.ml),
+        "change": _round(row.ml - row.baseline), "gbm": _round(row.gbm), "nn": _round(row.nn),
+    } for row in upcoming.itertuples()), key=lambda item: -abs(item["change"]))
+    result = {"next_day": current["next_day"], "data_through": current["data_through"],
+              "accuracy": current["accuracy"], "items": items}
+    if commodity is not None:
+        series = table[table["commodity"] == commodity].sort_values("date")
+        result["series"] = [{
+            "date": row.date.date(), "actual": _round(row.actual), "predicted": _round(row.ml),
+            "nn": _round(row.nn), "baseline": _round(row.baseline),
+        } for row in series.itertuples()]
+    return result
