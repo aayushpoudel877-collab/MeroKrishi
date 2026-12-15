@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Chart from 'chart.js/auto';
+import { produceName } from './produce';
 
 function nepalDay(offset = 0) {
   return new Date(Date.now() + (345 + offset * 1440) * 60000).toISOString().slice(0, 10);
@@ -9,6 +11,7 @@ export function DailyMarket({ api, tr, revision }) {
   const [tick, refresh] = useState(0);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [checkedAt, setCheckedAt] = useState(null);
   const day = choice === 'today' ? nepalDay() : choice === 'yesterday' ? nepalDay(-1) : choice;
   useEffect(() => {
     const timer = setInterval(() => refresh(n => n + 1), 60000);
@@ -17,24 +20,52 @@ export function DailyMarket({ api, tr, revision }) {
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    api('/prices/daily?day=' + day, { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) setResult(data); })
+    const load = when => api('/prices/daily?day=' + when, { signal: controller.signal });
+    // Before today's bulletin is published, Today shows the latest market day instead of an empty table.
+    load(day)
+      .then(data => choice === 'today' && !data.items.length && data.latest ? load(data.latest) : data)
+      .then(data => { if (!controller.signal.aborted) { setResult({ ...data, requested: day }); setCheckedAt(new Date()); } })
       .catch(e => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
-  }, [api, day, tick, revision]);
-  const data = result?.day === day ? result : null;
+  }, [api, choice, day, tick, revision]);
+  const data = result?.requested === day ? result : null;
+  const moved = data?.items.filter(r => r.change != null && Number(r.change) !== 0) ?? [];
+  const rise = moved.reduce((top, r) => !top || Number(r.change) > Number(top.change) ? r : top, null);
+  const fall = moved.reduce((top, r) => !top || Number(r.change) < Number(top.change) ? r : top, null);
+  const hasIssued = data?.items.some(r => r.issued != null);
+  const hasMl = data?.items.some(r => r.ml != null);
+  const columns = [['Produce','उपज'],['Observed','वास्तविक'],['Change','फरक'],
+    ...(hasMl ? [['ML prediction','ML अनुमान'],['ML error','ML त्रुटि']] : []),
+    ...(hasIssued ? [['Issued forecast','जारी अनुमान'],['Issued error','जारी अनुमानको त्रुटि']] : []),
+    ['Baseline estimate','आधारभूत अनुमान'],['Baseline error','आधारभूत त्रुटि']];
   const fmt = value => value == null ? '—' : Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
-  return <section className="panel"><h2>{tr('Kalimati daily market', 'कालीमाटी दैनिक बजार')}</h2>
+  const age = result?.latest && Math.round((Date.parse(nepalDay()) - Date.parse(result.latest)) / 864e5);
+  const clock = checkedAt?.toLocaleTimeString(tr('en-GB', 'ne-NP'), { timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit' });
+  return <section className="panel market"><h2>{tr('Kalimati daily market', 'कालीमाटी दैनिक बजार')}</h2>
+    {result?.latest && <p className="freshness">
+      <strong>{age === 0 ? tr('Today’s bulletin is in.', 'आजको मूल्य आइसकेको छ।')
+        : age === 1 ? tr('Latest bulletin is from yesterday.', 'पछिल्लो मूल्य हिजोको हो।')
+        : tr(`Latest bulletin is ${age} days old (${result.latest}).`, `पछिल्लो मूल्य ${age} दिन पुरानो हो (${result.latest})।`)}</strong>
+      {' '}{tr(`Checked at ${clock}. The page updates itself every minute.`, `${clock} मा जाँचियो। पेज हरेक मिनेट आफैं अद्यावधिक हुन्छ।`)}
+    </p>}
     <div className="actions">{[['today','Today','आज'],['yesterday','Yesterday','हिजो']].map(([key,en,ne]) =>
       <button key={key} aria-pressed={choice === key} className={choice === key ? 'selected' : 'secondary'} onClick={() => choose(key)}>{tr(en,ne)}</button>)}
       <input aria-label={tr('Market date','बजार मिति')} type="date" max={nepalDay()} value={day} onChange={e => e.target.value && choose(e.target.value)} /></div>
     {error && <p role="alert">{error}</p>}
     {!data && !error && <p>{tr('Checking prices…','मूल्य खोज्दै…')}</p>}
     {data && !data.items.length && <p>{tr('No recorded prices for this date.', 'यस मितिको मूल्य उपलब्ध छैन।')} {data.latest && <button onClick={() => choose(data.latest)}>{tr('View latest bulletin','पछिल्लो मूल्य हेर्नुहोस्')} · {data.latest}</button>}</p>}
-    {data?.items.length > 0 && <><p>{day} · {tr('Wholesale prices in Rs/kg, sorted by change since yesterday.','थोक मूल्य रु/केजी। हिजोको तुलनामा सबैभन्दा बढी बढेको मूल्य माथि छ।')}</p>
-      <p>{tr('Issued forecasts are estimates saved before the market day. The historical baseline uses yesterday’s price after 30 prior observations. A dash means no matching data.', 'जारी अनुमान त्यस दिनअघि सुरक्षित गरिएको अनुमान हो। पुराना ३० मूल्य उपलब्ध भएपछि हिजोको मूल्यलाई आजको आधारभूत अनुमान मानिन्छ। ड्यासले तथ्याङ्क अपुग भएको जनाउँछ।')}</p>
-      <div className="table-wrap"><table><thead><tr>{[['Produce','उपज'],['Observed','वास्तविक'],['Change','फरक'],['Issued forecast','जारी अनुमान'],['Issued error','जारी अनुमानको त्रुटि'],['Baseline estimate','आधारभूत अनुमान'],['Baseline error','आधारभूत त्रुटि']].map(([en,ne])=><th key={en}>{tr(en,ne)}</th>)}</tr></thead><tbody>
-      {data.items.map(r=><tr key={JSON.stringify([r.commodity,r.grade,r.unit])}><th scope="row">{r.commodity} {r.grade}<small style={{display:'block'}}>{r.source}</small></th><td>{fmt(r.actual)}</td><td>{Number(r.change)>0?'+':''}{fmt(r.change)}</td><td>{fmt(r.issued)}</td><td>{fmt(r.issued_error)}</td><td>{fmt(r.predicted)}</td><td>{fmt(r.error)}</td></tr>)}</tbody></table></div></>}
+    {data?.items.length > 0 && <>{data.day !== day && <p>{tr(`Today’s bulletin is not out yet. Showing ${data.day}, the latest market day.`, `आजको मूल्य अझै आएको छैन। पछिल्लो बजार दिन ${data.day} को मूल्य देखाइएको छ।`)}</p>}
+      <div className="movers">
+        <div><span>{tr('Items traded', 'कारोबार भएका उपज')}</span><strong>{data.items.length}</strong><small>{data.day}</small></div>
+        {rise && Number(rise.change) > 0 && <div><span>{tr('Biggest rise', 'सबैभन्दा बढी बढेको')}</span><strong className="up">+{fmt(rise.change)}</strong><small>{produceName(rise.commodity, tr)}, {tr('now Rs', 'अहिले रु')} {fmt(rise.actual)}/kg</small></div>}
+        {fall && Number(fall.change) < 0 && <div><span>{tr('Biggest fall', 'सबैभन्दा बढी घटेको')}</span><strong className="down">{fmt(fall.change)}</strong><small>{produceName(fall.commodity, tr)}, {tr('now Rs', 'अहिले रु')} {fmt(fall.actual)}/kg</small></div>}
+      </div>
+      <p>{data.day} · {tr('Wholesale prices in Rs/kg, sorted by change since the previous market day.','थोक मूल्य रु/केजी। अघिल्लो बजार दिनको तुलनामा सबैभन्दा बढी बढेको मूल्य माथि छ।')}</p>
+      <p>{tr('The baseline estimate is the previous market day’s price.', 'आधारभूत अनुमान अघिल्लो बजार दिनको मूल्य हो।')} {hasIssued
+        ? tr('Issued forecasts were saved by the daily job before this market day.', 'जारी अनुमान यो बजार दिनअघि दैनिक कामले सुरक्षित गरेको हो।')
+        : tr('No forecast was issued before this day, so that column is hidden. The daily job issues one every noon.', 'यो दिनअघि अनुमान जारी भएको थिएन, त्यसैले त्यो स्तम्भ लुकाइएको छ। दैनिक कामले हरेक दिउँसो अनुमान जारी गर्छ।')}</p>
+      <div className="table-wrap"><table><thead><tr>{columns.map(([en,ne])=><th key={en}>{tr(en,ne)}</th>)}</tr></thead><tbody>
+      {data.items.map(r=><tr key={JSON.stringify([r.commodity,r.grade,r.unit])}><th scope="row">{produceName(r.commodity, tr)} {r.grade}</th><td>{fmt(r.actual)}</td><td><span className={'chip ' + (Number(r.change)>0?'up':Number(r.change)<0?'down':'flat')}>{Number(r.change)>0?'+':''}{fmt(r.change)}</span></td>{hasMl && <><td>{fmt(r.ml)}</td><td>{fmt(r.ml_error)}</td></>}{hasIssued && <><td>{fmt(r.issued)}</td><td>{fmt(r.issued_error)}</td></>}<td>{fmt(r.predicted)}</td><td>{fmt(r.error)}</td></tr>)}</tbody></table></div></>}
   </section>;
 }
 
@@ -91,4 +122,88 @@ export function SoilCheck({ tr }) {
       <option value="wet">{tr('Sticky ball that smears','टाँसिने डल्लो बन्छ')}</option><option value="dry">{tr('Dusty and very dry','धुलोजस्तो र धेरै सुक्खा')}</option><option value="crumbly">{tr('Loose ball that crumbles easily','हल्का छुँदा डल्लो फुट्छ')}</option></select></label>}
     {advice[test] && <><h3>{tr(...advice[test][0])}</h3><ol>{advice[test].slice(1).map(step=><li key={step[0]}>{tr(...step)}</li>)}</ol><p>{tr('This checks workability only. Soil pH and nutrient levels require a soil test.','यो खनजोतको प्रारम्भिक जाँच हो। पीएच र पोषक तत्वका लागि माटो परीक्षण गराउनुहोस्।')}</p></>}
   </section>;
+}
+
+const modelName = { gbm: ['gradient boosting', 'ग्रेडियन्ट बुस्टिङ'], nn: ['neural network', 'न्यूरल नेटवर्क'] };
+const capital = text => text[0].toUpperCase() + text.slice(1);
+
+export function Predictions({ api, tr, revision }) {
+  const [state, setState] = useState({});
+  const [pick, setPick] = useState('');
+  const [all, setAll] = useState(false);
+  const [tick, refresh] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => refresh(n => n + 1), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    api('/prices/predictions' + (pick ? '?commodity=' + encodeURIComponent(pick) : ''), { signal: controller.signal })
+      .then(data => {
+        if (controller.signal.aborted) return;
+        if (!pick && data.items.length) setPick((data.items.find(r => r.commodity === 'Tomato Big(Nepali)') ?? data.items[0]).commodity);
+        setState({ data });
+      })
+      .catch(e => { if (!controller.signal.aborted) setState(current => current.data ? current : { error: e.message }); });
+    return () => controller.abort();
+  }, [api, pick, tick, revision]);
+  const data = state.data;
+  const fmt = value => value == null ? '—' : Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  if (!data) return <section className="panel predictions"><h2>{tr('Next market day', 'अर्को बजार दिन')}</h2>
+    <p>{state.error || tr('Preparing predictions…', 'अनुमान तयार हुँदैछ…')}</p></section>;
+  const acc = data.accuracy;
+  const best = modelName[acc.model];
+  const rows = all ? data.items : data.items.slice(0, 10);
+  return <section className="panel predictions">
+    <h2>{tr(`Predicted prices for ${data.next_day}`, `${data.next_day} को अनुमानित मूल्य`)}</h2>
+    <p>{tr(`Machine learning forecast from Kalimati prices up to ${data.data_through}. Two models learn from the last seven market days of every produce: ${best[0] === modelName.gbm[0] ? 'gradient boosting (shown) and a neural network' : 'a neural network (shown) and gradient boosting'}.`,
+      `${data.data_through} सम्मको कालीमाटी मूल्यबाट मेसिन लर्निङ अनुमान। दुई मोडेलले हरेक उपजको पछिल्ला सात बजार दिनबाट सिक्छन्: ${best[1]} (देखाइएको) र अर्को मोडेल।`)}</p>
+    <div className="movers">
+      <div><span>{tr(`${capital(best[0])} error`, `${best[1]} को त्रुटि`)}</span><strong>Rs {fmt(acc.mae_ml)}</strong><small>{tr(`average per kg, over ${acc.days} market days`, `प्रति केजी औसत, ${acc.days} बजार दिनमा`)}</small></div>
+      <div><span>{tr('Neural network error', 'न्यूरल नेटवर्कको त्रुटि')}</span><strong>Rs {fmt(acc.mae_nn)}</strong><small>{tr('same days, deep learning model', 'उही दिन, डिप लर्निङ मोडेल')}</small></div>
+      <div><span>{tr('Repeating the last price', 'पछिल्लो मूल्य दोहोर्याउँदा')}</span><strong>Rs {fmt(acc.mae_baseline)}</strong><small>{tr('the simple benchmark to beat', 'जित्नुपर्ने सरल आधार')}</small></div>
+    </div>
+    <p className="note">{tr('Every past day was predicted by models trained only on earlier days, then compared with the real price. Kalimati prices often stay flat, so the plain last price is hard to beat.',
+      'हरेक पुरानो दिनको अनुमान त्यसअघिका दिनबाट मात्र सिकेको मोडेलले गरेको हो र वास्तविक मूल्यसँग दाँजिएको छ। कालीमाटीको मूल्य धेरैजसो स्थिर रहने भएकाले पछिल्लो मूल्यलाई जित्न गाह्रो हुन्छ।')}</p>
+    <div className="table-wrap"><table><thead><tr>{[['Produce','उपज'],['Latest','पछिल्लो'],['Predicted','अनुमान'],['Expected change','अपेक्षित फरक']].map(([en, ne]) => <th key={en}>{tr(en, ne)}</th>)}</tr></thead>
+      <tbody>{rows.map(r => <tr key={r.commodity} className={r.commodity === pick ? 'picked' : undefined} onClick={() => setPick(r.commodity)}>
+        <th scope="row"><button className="pick" aria-pressed={r.commodity === pick} onClick={() => setPick(r.commodity)}>{produceName(r.commodity, tr)}</button></th><td>{fmt(r.latest)}</td><td>{fmt(r.predicted)}</td>
+        <td><span className={'chip ' + (r.change > 0 ? 'up' : r.change < 0 ? 'down' : 'flat')}>{r.change > 0 ? '+' : ''}{fmt(r.change)}</span></td></tr>)}</tbody></table></div>
+    {data.items.length > 10 && <button className="secondary" onClick={() => setAll(!all)}>{all ? tr('Show top 10', 'शीर्ष १० मात्र') : tr(`Show all ${data.items.length}`, `सबै ${data.items.length} हेर्नुहोस्`)}</button>}
+    <h3>{tr('Every day: prediction against the real price', 'हरेक दिन: अनुमान र वास्तविक मूल्य')}</h3>
+    <label>{tr('Produce', 'उपज')}<select value={pick} onChange={e => setPick(e.target.value)}>
+      {data.items.map(r => [r.commodity, produceName(r.commodity, tr)]).sort((a, b) => a[1].localeCompare(b[1])).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+    {data.series && <>
+      <PredictionChart series={data.series} tr={tr} />
+      <details>
+        <summary>{tr('Show the numbers', 'अङ्कहरू हेर्नुहोस्')}</summary>
+        <div className="table-wrap"><table><thead><tr>{[['Date','मिति'],['Real price','वास्तविक मूल्य'],['ML prediction','ML अनुमान'],['Neural network','न्यूरल नेटवर्क']].map(([en, ne]) => <th key={en}>{tr(en, ne)}</th>)}</tr></thead>
+          <tbody>{[...data.series].reverse().slice(0, 30).map(p => <tr key={p.date}><td>{p.date}</td><td>{fmt(p.actual)}</td><td>{fmt(p.predicted)}</td><td>{fmt(p.nn)}</td></tr>)}</tbody></table></div>
+      </details>
+    </>}
+  </section>;
+}
+
+function PredictionChart({ series, tr }) {
+  const canvas = useRef();
+  useEffect(() => {
+    const chart = new Chart(canvas.current, {
+      type: 'line',
+      data: {
+        labels: series.map(p => p.date),
+        datasets: [
+          { label: tr('Real price', 'वास्तविक मूल्य'), data: series.map(p => p.actual), borderColor: '#161816', backgroundColor: '#161816', pointRadius: 0, borderWidth: 2 },
+          { label: tr('ML prediction', 'ML अनुमान'), data: series.map(p => p.predicted), borderColor: '#23704a', backgroundColor: '#23704a', borderDash: [5, 4], pointRadius: series.map((p, i) => i === series.length - 1 ? 5 : 0), borderWidth: 2 },
+          { label: tr('Neural network', 'न्यूरल नेटवर्क'), data: series.map(p => p.nn), borderColor: '#8a7650', backgroundColor: '#8a7650', pointRadius: 0, borderWidth: 1.5, hidden: true },
+        ],
+      },
+      options: {
+        maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+        scales: { x: { ticks: { maxTicksLimit: 6 }, grid: { display: false } }, y: { title: { display: true, text: 'Rs/kg' } } },
+        plugins: { legend: { labels: { usePointStyle: true, boxHeight: 6 } } },
+      },
+    });
+    return () => chart.destroy();
+  }, [series, tr]);
+  return <div className="chart"><canvas ref={canvas} role="img" aria-label={tr('Real prices and daily predictions', 'वास्तविक मूल्य र दैनिक अनुमान')} /></div>;
 }

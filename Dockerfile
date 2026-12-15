@@ -12,6 +12,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY data/raw/crop_recommendation.csv data/raw/kalimati_prices_selected_2013_2021.csv /app/data/raw/
+COPY data/live/ /app/data/live/
 COPY --from=frontend /src/frontend/dist /app/frontend/dist
 RUN python -m scripts.train_crop_model \
     && python -c "from app.ml.crop_service import get_crop_model; print(get_crop_model().version)" \

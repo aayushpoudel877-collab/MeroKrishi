@@ -36,12 +36,12 @@ async function main() {
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
     await page.getByLabel('Vegetable').waitFor();
-    await page.locator('canvas').waitFor();
+    await page.locator('.market-records canvas').waitFor();
     await page.getByLabel('To', { exact: true }).fill('1900-01-01');
     await page.getByRole('button', { name: 'Filter dates' }).click();
     await page.getByText('No prices were recorded in this date range.').waitFor();
     await page.getByRole('button', { name: 'Clear dates' }).click();
-    await page.locator('canvas').waitFor();
+    await page.locator('.market-records canvas').waitFor();
     await page.getByRole('button', { name: 'Get forecast' }).click();
     // Once the live bulletin has extended the series, the forecast is current and needs no demo mode.
     const historicalDemo = page.getByRole('button', { name: 'Show historical demo' });
@@ -119,7 +119,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Kalimati daily market' }).waitFor();
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.getByLabel('Vegetable').selectOption({ label: 'Browser/Fixture' });
-    await page.locator('canvas').waitFor();
+    await page.locator('.market-records canvas').waitFor();
     await page.getByText('Price observations and sources', { exact: true }).click();
     await page.getByText('Isolated browser test fixture', { exact: true }).waitFor();
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
