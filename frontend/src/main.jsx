@@ -1,8 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Chart from 'chart.js/auto';
+import '@fontsource/mukta/400.css';
+import '@fontsource/mukta/600.css';
+import '@fontsource-variable/inter';
 import './style.css';
-import { DailyMarket, SoilCheck } from './FarmChecks';
+import { DailyMarket, Predictions, SoilCheck } from './FarmChecks';
+import { districts, districtWeather } from './weather';
+import { produceName } from './produce';
 
 const fields = [
   ['nitrogen', 'Nitrogen (N)', 'नाइट्रोजन (N)', 90],
@@ -11,7 +16,7 @@ const fields = [
   ['temperature', 'Temperature (°C)', 'तापक्रम (°C)', 25.5],
   ['humidity', 'Humidity (%)', 'आर्द्रता (%)', 80],
   ['ph', 'Soil pH', 'माटोको pH', 6.5],
-  ['rainfall', 'Rainfall (mm)', 'वर्षा (mm)', 200],
+  ['rainfall', 'Rainfall, 30 days (mm)', 'वर्षा, ३० दिन (mm)', 200],
 ];
 
 async function api(path, { token, json, form, signal, method } = {}) {
@@ -89,10 +94,22 @@ function Account({ tr, onLogin }) {
   </section>;
 }
 
+// The model's 22 class labels, with readable English and Nepali names.
+const cropNames = {
+  apple: ['Apple', 'स्याउ'], banana: ['Banana', 'केरा'], blackgram: ['Black gram', 'मास'],
+  chickpea: ['Chickpea', 'चना'], coconut: ['Coconut', 'नरिवल'], coffee: ['Coffee', 'कफी'],
+  cotton: ['Cotton', 'कपास'], grapes: ['Grapes', 'अंगुर'], jute: ['Jute', 'जुट'],
+  kidneybeans: ['Kidney beans', 'राजमा'], lentil: ['Lentil', 'मसुरो'], maize: ['Maize', 'मकै'],
+  mango: ['Mango', 'आँप'], mothbeans: ['Moth beans', 'मोठ'], mungbean: ['Mung bean', 'मुङ'],
+  muskmelon: ['Muskmelon', 'खरबुजा'], orange: ['Orange', 'सुन्तला'], papaya: ['Papaya', 'मेवा'],
+  pigeonpeas: ['Pigeon pea', 'रहर'], pomegranate: ['Pomegranate', 'अनार'], rice: ['Rice', 'धान'],
+  watermelon: ['Watermelon', 'तरबुजा'],
+};
+
 function Rankings({ item, tr }) {
   return <div className="rankings">
     <ol>{item.recommendations.map(result => <li key={result.crop}>
-      <strong>{result.crop}</strong><span>{Math.round(result.model_score * 100)}%</span>
+      <strong>{cropNames[result.crop.toLowerCase()] ? tr(...cropNames[result.crop.toLowerCase()]) : result.crop}</strong><span>{Math.round(result.model_score * 100)}%</span>
     </li>)}</ol>
     <small>{tr('Random Forest model scores. Field suitability requires local validation.', 'यी मोडेलका अंक हुन्। उपयुक्तता स्थानीय रूपमा जाँच गर्नुहोस्।')}</small>
     {item.model_version && <small>{item.model_version}</small>}
@@ -110,6 +127,21 @@ function Crop({ tr, request }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [weather, setWeather] = useState({});
+
+  async function fillWeather(index) {
+    if (index === '') return setWeather({});
+    setWeather({ busy: true });
+    try {
+      const reading = await districtWeather(districts[index]);
+      const filled = Object.fromEntries(Object.entries(reading).filter(([key, value]) => key !== 'time' && value != null));
+      setValues(current => ({ ...current, ...filled }));
+      setResult(null);
+      setWeather({ time: reading.time, missing: !('rainfall' in filled) });
+    } catch {
+      setWeather({ error: true });
+    }
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -131,6 +163,19 @@ function Crop({ tr, request }) {
       <h2>{tr('Soil and weather', 'माटो र मौसम')}</h2>
       <p>{tr('Use N, P and K values on the same scale as the training dataset.', 'तालिम डेटाकै मापनमा N, P र K का मान राख्नुहोस्।')}</p>
       <form className="stack" onSubmit={submit}>
+        <label>{tr('District weather', 'जिल्लाको मौसम')}
+          <select disabled={busy || weather.busy} defaultValue="" onChange={event => fillWeather(event.target.value)}>
+            <option value="">{tr('Choose your district', 'आफ्नो जिल्ला छान्नुहोस्')}</option>
+            {districts.map(([en, ne], index) => <option key={en} value={index}>{tr(en, ne)}</option>)}
+          </select>
+        </label>
+        <p className="weather-note" aria-live="polite">
+          {weather.busy && tr('Reading today’s weather…', 'आजको मौसम हेर्दै…')}
+          {weather.error && tr('Weather could not be loaded. Type the values yourself.', 'मौसम ल्याउन सकिएन। मान आफैं लेख्नुहोस्।')}
+          {weather.time && tr(`Temperature and humidity at ${weather.time.slice(11)} today, rainfall over the last 30 days, from Open-Meteo. You can change them.`,
+            `आज ${weather.time.slice(11)} को तापक्रम र आर्द्रता, र पछिल्ला ३० दिनको वर्षा (Open-Meteo)। मान बदल्न सकिन्छ।`)}
+          {weather.missing && ' ' + tr('Rainfall was not available.', 'वर्षाको तथ्याङ्क उपलब्ध भएन।')}
+        </p>
         <div className="fields">{fields.map(([key, en, ne]) => <label key={key}>{tr(en, ne)}
           <input type="number" step="any" required disabled={busy} value={values[key] ?? ''} onChange={event => updateValues({ ...values, [key]: event.target.value })} />
         </label>)}</div>
@@ -205,6 +250,7 @@ function MarketOutlook({ tr, revision }) {
   const [showRecords, setShowRecords] = useState(false);
   return <>
     <DailyMarket api={api} tr={tr} revision={revision} />
+    <Predictions api={api} tr={tr} revision={revision} />
     <details className="market-records" onToggle={event => setShowRecords(event.currentTarget.open)}>
       <summary>{tr('Browse recorded Kalimati prices', 'कालीमाटीको वास्तविक मूल्य अभिलेख हेर्नुहोस्')}</summary>
       {showRecords && <Prices tr={tr} revision={revision} />}
@@ -237,7 +283,7 @@ function Prices({ tr, revision }) {
     {item && <>
       <label>{tr('Vegetable', 'तरकारी')}
         <select value={selected} onChange={event => setSelected(Number(event.target.value))}>
-          {options.map((option, index) => <option key={JSON.stringify(option)} value={index}>{option.commodity}{option.grade && ' · ' + option.grade}</option>)}
+          {options.map((option, index) => <option key={JSON.stringify(option)} value={index}>{produceName(option.commodity, tr)}{option.grade && ' · ' + option.grade}</option>)}
         </select>
       </label>
       <PriceSeries key={JSON.stringify(item)} item={item} tr={tr} />
@@ -367,6 +413,33 @@ function Admin({ tr, request, onImport }) {
   </section>;
 }
 
+const HILLS = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261118_061438_51052fca-4119-43a0-9abe-f5c9bd1dadb7.mp4';
+
+function Hero({ tr }) {
+  // The 11 MB clip only plays on wide screens without data saver or reduced motion; others keep the still.
+  const video = useRef();
+  const [paused, setPaused] = useState(false);
+  const [play] = useState(() => matchMedia('(min-width: 721px) and (prefers-reduced-motion: no-preference)').matches
+    && !navigator.connection?.saveData);
+  return <section className="hero">
+    <div className="word">
+      <span aria-hidden="true">KRI</span>
+      <span className="window">{play
+        ? <>
+          <video ref={video} src={HILLS} poster="/hills.webp" autoPlay muted loop playsInline aria-hidden="true" />
+          {/* Moving content over five seconds needs a pause control (WCAG 2.2.2). */}
+          <button className="pause" aria-label={paused ? tr('Play background video', 'पृष्ठभूमि भिडियो चलाउनुहोस्') : tr('Pause background video', 'पृष्ठभूमि भिडियो रोक्नुहोस्')}
+            onClick={() => { paused ? video.current.play() : video.current.pause(); setPaused(!paused); }}>{paused ? '▶' : '❚❚'}</button>
+        </>
+        : <img src="/hills.webp" alt="" />}</span>
+      <span aria-hidden="true">SHI</span>
+    </div>
+    <h1>{tr('Kalimati market prices, fresh every day', 'कालीमाटीको बजार मूल्य, हरेक दिन ताजा')}</h1>
+    <p>{tr('Wholesale prices for about a hundred vegetables and fruits, compared with the previous market day and with our forecast.',
+      'करिब सय तरकारी र फलफूलको थोक मूल्य, अघिल्लो बजार दिन र हाम्रो अनुमानसँग तुलना गरेर।')}</p>
+  </section>;
+}
+
 function App() {
   const [language, setLanguage] = useState('en');
   const [tab, setTab] = useState('prices');
@@ -416,22 +489,23 @@ function App() {
   const page = tab === 'admin' && session?.user.role !== 'admin' ? 'prices' : tab;
 
   return <>
-    <header><div className="shell header">
-      <a className="brand" href="/" aria-label="MeroKrishi">Mero<span>Krishi</span></a>
-      <div className="actions">
-        <button className="secondary" onClick={() => setLanguage(language === 'en' ? 'ne' : 'en')}>{tr('नेपाली', 'English')}</button>
-        {session ? <>
-          <span>{session.user.full_name}</span>
-          <button className="secondary" disabled={signingOut} onClick={signOut}>{tr('Sign out', 'लगआउट')}</button>
-        </> : <button onClick={() => setTab('account')}>{tr('Sign in', 'लगइन')}</button>}
+    <a className="skip" href="#main">{tr('Skip to main content', 'मुख्य सामग्रीमा जानुहोस्')}</a>
+    <header className="topbar">
+      <div className="bar">
+        <a className="brand" href="/">MeroKrishi<span lang="ne">मेरो कृषि</span></a>
+        <nav className="tabs" aria-label={tr('Main navigation', 'मुख्य नेभिगेसन')}>
+          {tabs.map(([key, en, ne]) => <button key={key} className={page === key ? 'tab selected' : 'tab'} aria-current={page === key ? 'page' : undefined} onClick={() => setTab(key)}>{tr(en, ne)}</button>)}
+        </nav>
+        <div className="actions">
+          <button className="quiet" onClick={() => setLanguage(language === 'en' ? 'ne' : 'en')}>{tr('नेपाली', 'English')}</button>
+          {session ? <button className="quiet" disabled={signingOut} onClick={signOut} title={session.user.full_name}>{tr('Sign out', 'लगआउट')}</button>
+            : <button onClick={() => setTab('account')}>{tr('Sign in', 'लगइन')}</button>}
+        </div>
       </div>
-    </div></header>
-    <main className="shell">
+    </header>
+    <main className="shell" id="main" tabIndex={-1}>
       {signOutError && <p className="error" role="alert">{signOutError}</p>}
-      <h1>{page === 'prices' ? tr('Market prices', 'बजार मूल्य') : tr('Farm planning', 'खेती योजना')}</h1>
-      <nav aria-label={tr('Main navigation', 'मुख्य नेभिगेसन')}>
-        {tabs.map(([key, en, ne]) => <button key={key} className={page === key ? 'selected' : 'secondary'} aria-current={page === key ? 'page' : undefined} onClick={() => setTab(key)}>{tr(en, ne)}</button>)}
-      </nav>
+      {page === 'prices' ? <Hero tr={tr} /> : <h1 className="page-title">{tr('Farm planning', 'खेती योजना')}</h1>}
       {page === 'prices' && <MarketOutlook tr={tr} language={language} revision={revision} />}
       {(page === 'account' || (!session && ['crop', 'history', 'soil'].includes(page))) &&
         <Account tr={tr} onLogin={next => { setSession(next); if (page === 'account') setTab('crop'); }} />}
