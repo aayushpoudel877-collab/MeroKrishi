@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Read prices, predictions and forecasts from GitHub at run time, so the public site stays current without a redeploy. It previously served an empty database.
+- Replace the seven-day forecast that repeated the last price with a trained model that gives a price, a range and rise/fall chances, scored on unseen 2026 prices.
+- Collect prices every two hours in the day instead of once, because GitHub ran the single noon job hours late.
 - Add administrator-only Kalimati CSV ingestion with strict schema, unit/date/decimal validation, source checksums, idempotent imports, conflict rejection and audit logging.
 - Add database-backed vegetable/grade discovery and paginated historical price APIs.
 - Add persisted recursive price forecast runs and points using the currently selected previous-observation baseline.

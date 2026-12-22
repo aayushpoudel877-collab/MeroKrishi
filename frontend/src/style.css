@@ -149,9 +149,7 @@ summary { cursor: pointer; font-weight: 550; }
 .rankings li { counter-increment: rank; display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: .5rem 0; padding: .8rem 1rem; background: var(--paper); border-radius: 16px; }
 .rankings li::before { content: counter(rank); font-weight: 600; color: var(--ink-3); width: 1.2rem; }
 .rankings strong { margin-right: auto; text-transform: capitalize; font-weight: 600; }
-.history-item, .forecast { border-top: 1px solid var(--line); margin-top: 1.25rem; }
-.forecast ul { list-style: none; padding: 0; display: grid; gap: .4rem; max-width: 26rem; }
-.forecast li { display: flex; justify-content: space-between; background: var(--paper); padding: .5rem .9rem; border-radius: 12px; }
+.history-item { border-top: 1px solid var(--line); margin-top: 1.25rem; }
 .code { font-family: Consolas, monospace; overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
@@ -178,3 +176,8 @@ summary { cursor: pointer; font-weight: 550; }
 .predictions tbody tr.picked { background: var(--leaf-soft); }
 .predictions .note { font-size: .9rem; color: var(--ink-3); }
 .predictions > button { margin-top: 1rem; }
+.outlook { margin-top: 1.5rem; }
+.outlook ol { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: .5rem; font-variant-numeric: tabular-nums; }
+.outlook li { padding: .7rem .8rem; background: var(--paper); border-radius: 16px; }
+.outlook li span, .outlook li small { display: block; font-size: .85rem; color: var(--ink-3); }
+.outlook li strong { font-size: 1.2rem; font-weight: 600; }

@@ -42,16 +42,9 @@ async function main() {
     await page.getByText('No prices were recorded in this date range.').waitFor();
     await page.getByRole('button', { name: 'Clear dates' }).click();
     await page.locator('.market-records canvas').waitFor();
-    await page.getByRole('button', { name: 'Get forecast' }).click();
-    // Once the live bulletin has extended the series, the forecast is current and needs no demo mode.
-    const historicalDemo = page.getByRole('button', { name: 'Show historical demo' });
-    await historicalDemo.or(page.locator('.forecast li').first()).waitFor();
-    if (await historicalDemo.isVisible()) {
-      await historicalDemo.click();
-      await page.getByRole('heading', { name: 'Historical forecast demonstration' }).waitFor();
-    }
-    assert.equal(await page.locator('.forecast li').count(), 7);
-    await page.screenshot({ path: 'demo-screenshots/historical-forecast.png', fullPage: true });
+    await page.locator('.outlook li').first().waitFor();
+    assert.equal(await page.locator('.outlook li').count(), 7);
+    await page.screenshot({ path: 'demo-screenshots/seven-day-forecast.png', fullPage: true });
 
     await page.getByRole('button', { name: 'Crop advice' }).click();
     await page.getByRole('button', { name: 'Create an account' }).click();

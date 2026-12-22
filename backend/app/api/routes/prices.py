@@ -398,6 +398,12 @@ def ml_predictions(commodity: Annotated[str | None, Query(max_length=120)] = Non
     } for row in upcoming.itertuples()), key=lambda item: -abs(item["change"]))
     result = {"next_day": current["next_day"], "data_through": current["data_through"],
               "accuracy": current["accuracy"], "items": items}
+    if outlook := PREDICTIONS.get("outlook"):
+        week = [{"commodity": name, "last": item["last"], "rise": item["rise"], "fall": item["fall"], **item["days"][-1]}
+                for name, item in outlook["items"].items()]
+        result["outlook"] = {"data_through": outlook["data_through"], "accuracy": outlook["accuracy"],
+                             "week": sorted(week, key=lambda item: -max(item["rise"], item["fall"])),
+                             "item": outlook["items"].get(commodity)}
     if commodity is not None:
         series = table[table["commodity"] == commodity].sort_values("date")
         result["series"] = [{

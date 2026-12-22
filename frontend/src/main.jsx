@@ -293,7 +293,6 @@ function Prices({ tr, revision }) {
 
 function PriceSeries({ item, tr }) {
   const [history, setHistory] = useState({ busy: true });
-  const [forecast, setForecast] = useState({});
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [range, setRange] = useState({ offset: 0, from: '', to: '' });
@@ -312,15 +311,6 @@ function PriceSeries({ item, tr }) {
       .catch(error => { if (!controller.signal.aborted) setHistory({ error: error.message }); });
     return () => controller.abort();
   }, [identity, range]);
-
-  async function getForecast(historical) {
-    setForecast({ busy: true });
-    try {
-      setForecast({ data: await api('/prices/forecast?' + identity + '&horizon=7&historical=' + historical) });
-    } catch (failure) {
-      setForecast({ error: failure.message, stale: failure.status === 409 });
-    }
-  }
 
   return <>
     <p>{item.first_observed_on} – {item.last_observed_on} · {item.unit}</p>
@@ -349,16 +339,6 @@ function PriceSeries({ item, tr }) {
         <button className="secondary" disabled={range.offset + 30 >= history.data.total} onClick={() => setRange({ ...range, offset: range.offset + 30 })}>{tr('Older', 'पुरानो')}</button>
       </div>
     </>}
-    <h3>{tr('Seven-day forecast', 'सात दिनको पूर्वानुमान')}</h3>
-    <button disabled={forecast.busy} onClick={() => getForecast(false)}>{tr('Get forecast', 'पूर्वानुमान हेर्नुहोस्')}</button>
-    <Status {...forecast} tr={tr} />
-    {forecast.stale && <button className="secondary" onClick={() => getForecast(true)}>{tr('Show historical demo', 'ऐतिहासिक नमुना हेर्नुहोस्')}</button>}
-    {forecast.data && <div className="forecast">
-      <h4>{forecast.data.data_is_current ? tr('Baseline estimates', 'आधारभूत अनुमान') : tr('Historical forecast demonstration', 'ऐतिहासिक पूर्वानुमानको नमुना')}</h4>
-      <p>{tr('Last observation', 'अन्तिम अवलोकन')} {forecast.data.forecast_as_of} · {forecast.data.unit}</p>
-      <p>{forecast.data.warning}</p>
-      <ul>{forecast.data.items.map(point => <li key={point.forecast_date}>{point.forecast_date}<strong>{Number(point.predicted_price_npr_per_kg).toFixed(2)}</strong></li>)}</ul>
-    </div>}
   </>;
 }
 

@@ -2,7 +2,9 @@ name: Daily Kalimati prices
 
 on:
   schedule:
-    - cron: "15 6 * * *" # 12:00 in Nepal (UTC+5:45)
+    # Every two hours from 07:08 to 21:08 in Nepal (UTC+5:45). GitHub often starts jobs hours late,
+    # and a run with nothing new commits nothing.
+    - cron: "23 1-15/2 * * *"
   workflow_dispatch:
 
 permissions:
