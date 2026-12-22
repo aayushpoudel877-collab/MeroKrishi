@@ -32,12 +32,17 @@ export function DailyMarket({ api, tr, revision }) {
   const moved = data?.items.filter(r => r.change != null && Number(r.change) !== 0) ?? [];
   const rise = moved.reduce((top, r) => !top || Number(r.change) > Number(top.change) ? r : top, null);
   const fall = moved.reduce((top, r) => !top || Number(r.change) < Number(top.change) ? r : top, null);
-  const hasIssued = data?.items.some(r => r.issued != null);
-  const hasMl = data?.items.some(r => r.ml != null);
-  const columns = [['Produce','उपज'],['Observed','वास्तविक'],['Change','फरक'],
-    ...(hasMl ? [['ML prediction','ML अनुमान'],['ML error','ML त्रुटि']] : []),
-    ...(hasIssued ? [['Issued forecast','जारी अनुमान'],['Issued error','जारी अनुमानको त्रुटि']] : []),
-    ['Baseline estimate','आधारभूत अनुमान'],['Baseline error','आधारभूत त्रुटि']];
+  // The forecast saved before that day, or for older days the one rebuilt from earlier prices only.
+  const forecast = r => r.issued ?? r.ml;
+  const hasForecast = data?.items.some(r => forecast(r) != null);
+  const columns = [['Produce','उपज'],['Price','मूल्य'],['Change','फरक'],
+    ...(hasForecast ? [['We expected','हाम्रो अनुमान'],['How close','कति मिल्यो']] : [])];
+  const closeness = r => {
+    if (forecast(r) == null) return '—';
+    const gap = Math.round((forecast(r) - r.actual) * 10) / 10;
+    if (gap === 0) return tr('Exact', 'ठ्याक्कै मिल्यो');
+    return gap > 0 ? tr(`Rs ${gap} too high`, `रु ${gap} बढी`) : tr(`Rs ${-gap} too low`, `रु ${-gap} कम`);
+  };
   const fmt = value => value == null ? '—' : Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
   const age = result?.latest && Math.round((Date.parse(nepalDay()) - Date.parse(result.latest)) / 864e5);
   const clock = checkedAt?.toLocaleTimeString(tr('en-GB', 'ne-NP'), { timeZone: 'Asia/Kathmandu', hour: '2-digit', minute: '2-digit' });
@@ -61,11 +66,10 @@ export function DailyMarket({ api, tr, revision }) {
         {fall && Number(fall.change) < 0 && <div><span>{tr('Biggest fall', 'सबैभन्दा बढी घटेको')}</span><strong className="down">{fmt(fall.change)}</strong><small>{produceName(fall.commodity, tr)}, {tr('now Rs', 'अहिले रु')} {fmt(fall.actual)}/kg</small></div>}
       </div>
       <p>{data.day} · {tr('Wholesale prices in Rs/kg, sorted by change since the previous market day.','थोक मूल्य रु/केजी। अघिल्लो बजार दिनको तुलनामा सबैभन्दा बढी बढेको मूल्य माथि छ।')}</p>
-      <p>{tr('The baseline estimate is the previous market day’s price.', 'आधारभूत अनुमान अघिल्लो बजार दिनको मूल्य हो।')} {hasIssued
-        ? tr('Issued forecasts were saved by the daily job before this market day.', 'जारी अनुमान यो बजार दिनअघि दैनिक कामले सुरक्षित गरेको हो।')
-        : tr('No forecast was issued before this day, so that column is hidden. The daily job issues one after each new bulletin.', 'यो दिनअघि अनुमान जारी भएको थिएन, त्यसैले त्यो स्तम्भ लुकाइएको छ। दैनिक कामले हरेक नयाँ मूल्यपछि अनुमान जारी गर्छ।')}</p>
+      {hasForecast && <p>{tr('“We expected” is the price we forecast using only earlier days. “How close” compares it with the real price.',
+        '“हाम्रो अनुमान” अघिल्ला दिनको मूल्य मात्र हेरेर गरिएको अनुमान हो। “कति मिल्यो” ले त्यसलाई वास्तविक मूल्यसँग दाँज्छ।')}</p>}
       <div className="table-wrap"><table><thead><tr>{columns.map(([en,ne])=><th key={en}>{tr(en,ne)}</th>)}</tr></thead><tbody>
-      {data.items.map(r=><tr key={JSON.stringify([r.commodity,r.grade,r.unit])}><th scope="row">{produceName(r.commodity, tr)} {r.grade}</th><td>{fmt(r.actual)}</td><td><span className={'chip ' + (Number(r.change)>0?'up':Number(r.change)<0?'down':'flat')}>{Number(r.change)>0?'+':''}{fmt(r.change)}</span></td>{hasMl && <><td>{fmt(r.ml)}</td><td>{fmt(r.ml_error)}</td></>}{hasIssued && <><td>{fmt(r.issued)}</td><td>{fmt(r.issued_error)}</td></>}<td>{fmt(r.predicted)}</td><td>{fmt(r.error)}</td></tr>)}</tbody></table></div></>}
+      {data.items.map(r=><tr key={JSON.stringify([r.commodity,r.grade,r.unit])}><th scope="row">{produceName(r.commodity, tr)} {r.grade}</th><td>{fmt(r.actual)}</td><td><span className={'chip ' + (Number(r.change)>0?'up':Number(r.change)<0?'down':'flat')}>{Number(r.change)>0?'+':''}{fmt(r.change)}</span></td>{hasForecast && <><td>{fmt(forecast(r))}</td><td>{closeness(r)}</td></>}</tr>)}</tbody></table></div></>}
   </section>;
 }
 
@@ -124,8 +128,6 @@ export function SoilCheck({ tr }) {
   </section>;
 }
 
-const modelName = { gbm: ['gradient boosting', 'ग्रेडियन्ट बुस्टिङ'], nn: ['neural network', 'न्यूरल नेटवर्क'] };
-
 export function Predictions({ api, tr, revision }) {
   const [state, setState] = useState({});
   const [pick, setPick] = useState('');
@@ -151,7 +153,6 @@ export function Predictions({ api, tr, revision }) {
   if (!data) return <section className="panel predictions"><h2>{tr('Next market day', 'अर्को बजार दिन')}</h2>
     <p>{state.error || tr('Preparing predictions…', 'अनुमान तयार हुँदैछ…')}</p></section>;
   const acc = data.accuracy;
-  const best = modelName[acc.model];
   const week = data.outlook?.week ?? [];
   const rows = all ? week : week.slice(0, 10);
   const last = data.outlook?.accuracy.at(-1);
@@ -162,8 +163,8 @@ export function Predictions({ api, tr, revision }) {
       `${data.outlook.data_through} सम्मको कालीमाटी मूल्यबाट गरिएको अनुमान, हरेक नयाँ मूल्यपछि अद्यावधिक हुन्छ। सबैभन्दा स्पष्ट परिवर्तन माथि छ। हरेक दिनको मूल्य हेर्न उपज छान्नुहोस्।`)}</p>
     <div className="movers">
       <div><span>{tr('Real price fell inside the range', 'वास्तविक मूल्य दायराभित्र परेको')}</span><strong>{Math.round(last.inside * 100)}%</strong><small>{tr(`of ${last.n.toLocaleString()} past seven-day forecasts`, `विगतका ${last.n.toLocaleString()} सात दिने अनुमानमध्ये`)}</small></div>
-      <div><span>{tr('Average miss after seven days', 'सात दिनपछिको औसत त्रुटि')}</span><strong>Rs {fmt(last.mae)}</strong><small>{tr('per kg, single most likely price', 'प्रति केजी, सबैभन्दा सम्भावित मूल्यको')}</small></div>
-      <div><span>{tr('Repeating the last price', 'पछिल्लो मूल्य दोहोर्याउँदा')}</span><strong>Rs {fmt(last.mae_last)}</strong><small>{tr('the simple benchmark to beat', 'जित्नुपर्ने सरल आधार')}</small></div>
+      <div><span>{tr('How far off we are, on average', 'औसतमा कति फरक पर्छ')}</span><strong>Rs {fmt(last.mae)}</strong><small>{tr('per kg, seven days ahead', 'प्रति केजी, सात दिनअगाडि')}</small></div>
+      <div><span>{tr('If you assume no change', 'मूल्य उही रहन्छ भन्ने मान्दा')}</span><strong>Rs {fmt(last.mae_last)}</strong><small>{tr('per kg off, on average', 'प्रति केजी औसत फरक')}</small></div>
     </div>
     <div className="table-wrap"><table><thead><tr>{[['Produce','उपज'],['Latest','पछिल्लो'],['In 7 days','७ दिनपछि'],['Likely range','सम्भावित दायरा'],['Chance of rise','बढ्ने सम्भावना'],['Chance of fall','घट्ने सम्भावना']].map(([en, ne]) => <th key={en}>{tr(en, ne)}</th>)}</tr></thead>
       <tbody>{rows.map(r => <tr key={r.commodity} className={r.commodity === pick ? 'picked' : undefined} onClick={() => setPick(r.commodity)}>
@@ -175,14 +176,14 @@ export function Predictions({ api, tr, revision }) {
       {data.items.map(r => [r.commodity, produceName(r.commodity, tr)]).sort((a, b) => a[1].localeCompare(b[1])).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {data.outlook && data.series && <Outlook outlook={data.outlook} recent={data.series.filter(p => p.actual != null).slice(-21)} name={produceName(state.shown, tr)} tr={tr} />}
     {data.series && <>
-      <h3>{tr('Every day: prediction against the real price', 'हरेक दिन: अनुमान र वास्तविक मूल्य')}</h3>
-      <p className="note">{tr(`Next-day predictions, each made by models trained only on earlier days. Over ${acc.days} market days the average miss was Rs ${acc.mae_ml} for ${best[0]}, Rs ${acc.mae_nn} for the neural network and Rs ${acc.mae_baseline} for repeating the last price.`,
-        `अर्को दिनको अनुमान, हरेक अनुमान त्यसअघिका दिनबाट मात्र सिकेको मोडेलले गरेको। ${acc.days} बजार दिनमा औसत त्रुटि: ${best[1]} रु ${acc.mae_ml}, न्यूरल नेटवर्क रु ${acc.mae_nn}, पछिल्लो मूल्य दोहोर्याउँदा रु ${acc.mae_baseline}।`)}</p>
+      <h3>{tr('Past days: our forecast and the real price', 'विगतका दिन: हाम्रो अनुमान र वास्तविक मूल्य')}</h3>
+      <p className="note">{tr(`Each forecast was made one day ahead, using only earlier prices. Over ${acc.days} market days it was off by Rs ${acc.mae_ml} on average. Assuming no change was off by Rs ${acc.mae_baseline}.`,
+        `हरेक अनुमान एक दिनअगाडि, त्यसअघिको मूल्य मात्र हेरेर गरिएको हो। ${acc.days} बजार दिनमा औसत फरक रु ${acc.mae_ml} थियो। मूल्य उही रहन्छ भन्ने मान्दा रु ${acc.mae_baseline}।`)}</p>
       <PredictionChart series={data.series} tr={tr} />
       <details>
         <summary>{tr('Show the numbers', 'अङ्कहरू हेर्नुहोस्')}</summary>
-        <div className="table-wrap"><table><thead><tr>{[['Date','मिति'],['Real price','वास्तविक मूल्य'],['ML prediction','ML अनुमान'],['Neural network','न्यूरल नेटवर्क']].map(([en, ne]) => <th key={en}>{tr(en, ne)}</th>)}</tr></thead>
-          <tbody>{[...data.series].reverse().slice(0, 30).map(p => <tr key={p.date}><td>{p.date}</td><td>{fmt(p.actual)}</td><td>{fmt(p.predicted)}</td><td>{fmt(p.nn)}</td></tr>)}</tbody></table></div>
+        <div className="table-wrap"><table><thead><tr>{[['Date','मिति'],['Real price','वास्तविक मूल्य'],['Our forecast','हाम्रो अनुमान']].map(([en, ne]) => <th key={en}>{tr(en, ne)}</th>)}</tr></thead>
+          <tbody>{[...data.series].reverse().slice(0, 30).map(p => <tr key={p.date}><td>{p.date}</td><td>{fmt(p.actual)}</td><td>{fmt(p.predicted)}</td></tr>)}</tbody></table></div>
       </details>
     </>}
   </section>;
@@ -248,8 +249,7 @@ function PredictionChart({ series, tr }) {
         labels: series.map(p => p.date),
         datasets: [
           { label: tr('Real price', 'वास्तविक मूल्य'), data: series.map(p => p.actual), borderColor: '#161816', backgroundColor: '#161816', pointRadius: 0, borderWidth: 2 },
-          { label: tr('ML prediction', 'ML अनुमान'), data: series.map(p => p.predicted), borderColor: '#23704a', backgroundColor: '#23704a', borderDash: [5, 4], pointRadius: series.map((p, i) => i === series.length - 1 ? 5 : 0), borderWidth: 2 },
-          { label: tr('Neural network', 'न्यूरल नेटवर्क'), data: series.map(p => p.nn), borderColor: '#8a7650', backgroundColor: '#8a7650', pointRadius: 0, borderWidth: 1.5, hidden: true },
+          { label: tr('Our forecast', 'हाम्रो अनुमान'), data: series.map(p => p.predicted), borderColor: '#23704a', backgroundColor: '#23704a', borderDash: [5, 4], pointRadius: series.map((p, i) => i === series.length - 1 ? 5 : 0), borderWidth: 2 },
         ],
       },
       options: {
