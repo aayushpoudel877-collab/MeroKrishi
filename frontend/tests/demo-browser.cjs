@@ -31,7 +31,7 @@ async function main() {
     await page.getByRole('button', { name: 'Today', exact: true }).click();
     assert.equal(await marketDate.inputValue(), today);
     await marketDate.fill('2021-05-12');
-    await page.getByRole('columnheader', { name: 'Baseline estimate' }).waitFor();
+    await page.getByRole('columnheader', { name: 'Change' }).waitFor();
     await page.screenshot({ path: 'demo-screenshots/market-prices.png', fullPage: true });
     await page.getByText('Browse recorded Kalimati prices', { exact: true }).click();
     await page.getByRole('heading', { name: 'Kalimati wholesale prices' }).waitFor();
