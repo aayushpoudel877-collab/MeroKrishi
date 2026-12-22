@@ -2,13 +2,16 @@
 import asyncio
 import csv
 import io
+import json
 import logging
 import re
 from collections import defaultdict
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from http.cookiejar import CookieJar
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
@@ -20,9 +23,10 @@ from sqlalchemy import func, select
 from app.db.models import ForecastPoint, ForecastRun, ModelVersion, PriceRecord
 from app.db.session import SessionLocal
 from app.ml.daily_ml import PREDICTIONS, accuracy, predict_all
-from app.ml.price_model import MIN_HISTORY
 from app.services.market_calendar import market_today
 from app.services.price_ingestion import import_price_csv
+
+log = logging.getLogger(__name__)
 
 URL = "https://kalimatimarket.gov.np/price"
 SOURCE = "Kalimati Market Committee"
@@ -30,6 +34,7 @@ BACKFILL_DAYS = 30
 # Committed by the daily job; data/live sits beside backend/ in the repository and beside app/ in Docker.
 LIVE_DIR = next((p / "data/live" for p in Path(__file__).resolve().parents if (p / "data/live").is_dir()), None)
 PRICE_FIELDS = ["commodity", "date", "unit", "minimum_npr", "maximum_npr", "average_npr"]
+LIVE_URL = "https://raw.githubusercontent.com/aayushpoudel877-collab/MeroKrishi/main/data/live/"
 FORECAST_FIELDS = ["issued_at", "commodity", "data_through", "forecast_date", "predicted_npr"]
 DAILY_MODEL = "price-baseline-daily-issue"
 MONTH_NAMES = (
@@ -117,22 +122,14 @@ def sync_once():
         with SessionLocal() as db:
             result = import_price_csv(db, content, source_name=SOURCE, source_url=URL, revise_same_source=True)
         imported += result.rows_inserted + result.rows_revised
-    with SessionLocal() as db:
-        issue_forecasts(db)
     return imported
 
 
-def forecast_rows(series, issued_at: str, done: set, today: date) -> list[dict]:
-    """Seven-day persistence forecasts, the selected serving model, for each current series not yet issued."""
-    rows = []
-    for commodity, points in series.items():
-        through, price = max(points)
-        if len(points) < MIN_HISTORY or through < today - timedelta(days=1) or (commodity, through) in done:
-            continue
-        rows += [{"issued_at": issued_at, "commodity": commodity, "data_through": through.isoformat(),
-                  "forecast_date": (through + timedelta(days=n)).isoformat(), "predicted_npr": str(price)}
-                 for n in range(1, 8)]
-    return rows
+def forecast_rows(outlook: dict, issued_at: str) -> list[dict]:
+    """The outlook as rows of the committed record of issued forecasts."""
+    return [{"issued_at": issued_at, "commodity": commodity, "data_through": outlook["data_through"],
+             "forecast_date": point["date"], "predicted_npr": point["price"]}
+            for commodity, item in outlook["items"].items() for point in item["days"]]
 
 
 def save_forecasts(db, rows) -> None:
@@ -140,9 +137,9 @@ def save_forecasts(db, rows) -> None:
         ModelVersion.model_type == "price", ModelVersion.version == DAILY_MODEL))
     if model is None:
         model = ModelVersion(model_type="price", version=DAILY_MODEL, status="active",
-                             artifact_path="builtin:previous-observation-baseline",
-                             metrics={"grade": "", "selected_model": "previous_observation_baseline",
-                                      "forecast_method": "issued daily for every Kalimati produce"})
+                             artifact_path="builtin:seven-day-outlook",
+                             metrics={"grade": "", "selected_model": "gradient boosting outlook",
+                                      "forecast_method": "last price repeated until 2026-12-21, seven-day outlook since"})
         db.add(model)
         db.flush()
     done = set(db.execute(select(ForecastRun.commodity, ForecastRun.data_through_date)
@@ -164,31 +161,82 @@ def save_forecasts(db, rows) -> None:
     db.commit()
 
 
-def issue_forecasts(db) -> None:
-    today = market_today()
-    series = defaultdict(list)
-    for commodity, observed_on, price in db.execute(
-        select(PriceRecord.commodity, PriceRecord.observed_on, PriceRecord.average_price).where(
-            PriceRecord.market == "Kalimati", PriceRecord.grade == "",
-            PriceRecord.observed_on >= today - timedelta(days=180))
-    ):
-        series[commodity].append((observed_on, price))
-    save_forecasts(db, forecast_rows(series, datetime.now(UTC).isoformat(timespec="seconds"), set(), today))
+def _load_prices(content: bytes) -> None:
+    with SessionLocal() as db:
+        import_price_csv(db, content, source_name=SOURCE, source_url=URL, revise_same_source=True)
+
+
+def _load_forecasts(content: bytes) -> None:
+    with SessionLocal() as db:
+        save_forecasts(db, csv.DictReader(io.StringIO(content.decode())))
+
+
+def _load_predictions(content: bytes) -> None:
+    show_predictions(pd.read_csv(io.BytesIO(content), parse_dates=["date"]))
+
+
+def _load_outlook(content: bytes) -> None:
+    PREDICTIONS["outlook"] = json.loads(content)
+
+
+LIVE_FILES = {
+    "kalimati_daily.csv": _load_prices,
+    "kalimati_forecasts.csv": _load_forecasts,
+    "kalimati_predictions.csv": _load_predictions,
+    "kalimati_outlook.json": _load_outlook,
+}
+_loaded: dict[str, str | None] = {}  # file name -> ETag of the version in use, None for the bundled copy
+
+
+def _download(name: str) -> tuple[bytes, str | None] | None:
+    """The file as last committed to GitHub, or None when it is unchanged or cannot be reached."""
+    headers = {"User-Agent": "MeroKrishi daily market reader"}
+    if _loaded.get(name):
+        headers["If-None-Match"] = _loaded[name]
+    try:
+        with build_opener().open(Request(LIVE_URL + name, headers=headers), timeout=10) as response:
+            return response.read(), response.headers["ETag"]
+    except OSError as error:  # includes HTTP errors; 304 means unchanged
+        if getattr(error, "code", None) != 304:
+            log.warning("Could not fetch %s: %s", name, error)
+        return None
 
 
 def load_committed() -> None:
-    """Import the prices and forecasts the daily job committed, so a fresh start is already current."""
-    if LIVE_DIR is None:
-        return
-    prices, forecasts = LIVE_DIR / "kalimati_daily.csv", LIVE_DIR / "kalimati_forecasts.csv"
-    with SessionLocal() as db:
-        if prices.exists():
-            import_price_csv(db, prices.read_bytes(), source_name=SOURCE, source_url=URL, revise_same_source=True)
-        if forecasts.exists():
-            save_forecasts(db, csv.DictReader(io.StringIO(forecasts.read_text("utf-8"))))
+    """Load what the daily job last committed: from GitHub, or from the bundled copy when that fails."""
+    for name, load in LIVE_FILES.items():
+        try:
+            found = _download(name)
+            if found is None and name not in _loaded and LIVE_DIR and (LIVE_DIR / name).exists():
+                found = (LIVE_DIR / name).read_bytes(), None
+            if found:
+                load(found[0])
+                _loaded[name] = found[1]
+        except Exception:
+            log.exception("%s could not be loaded", name)
+
+
+_refresh_lock = Lock()
+_refreshed_at: float | None = None
+
+
+def refresh_if_due(every: int = 600) -> None:
+    """For hosts without a background loop: reload on request, at most once per `every` seconds."""
+    global _refreshed_at
+    with _refresh_lock:
+        if _refreshed_at is None or monotonic() - _refreshed_at > every:
+            load_committed()
+            _refreshed_at = monotonic()
+
+
+def show_predictions(table: pd.DataFrame) -> None:
+    next_day = table.loc[table["actual"].isna(), "date"].max().date()
+    PREDICTIONS["current"] = {"table": table, "data_through": next_day - timedelta(days=1), "next_day": next_day,
+                              "accuracy": accuracy(table)}
 
 
 def refresh_predictions() -> None:
+    """Predict here only when this server holds a newer market day than the committed predictions."""
     with SessionLocal() as db:
         rows = db.execute(select(PriceRecord.commodity, PriceRecord.observed_on, PriceRecord.average_price).where(
             PriceRecord.market == "Kalimati", PriceRecord.grade == "",
@@ -197,26 +245,16 @@ def refresh_predictions() -> None:
     if prices.empty:
         return
     latest = prices["date"].max()
-    table = predict_all(prices, latest + timedelta(days=1))
-    PREDICTIONS["current"] = {"table": table, "data_through": latest, "next_day": latest + timedelta(days=1),
-                              "accuracy": accuracy(table)}
+    if "current" in PREDICTIONS and PREDICTIONS["current"]["data_through"] >= latest:
+        return
+    show_predictions(predict_all(prices, latest + timedelta(days=1)))
 
 
 async def sync_loop():
-    log = logging.getLogger(__name__)
-    try:
-        await asyncio.to_thread(load_committed)
-    except Exception:
-        log.exception("Committed Kalimati data could not be loaded")
     while True:
-        imported = 0
-        try:
-            imported = await asyncio.to_thread(sync_once)
-        except Exception:
-            log.exception("Kalimati price update failed")
-        if imported or "current" not in PREDICTIONS:
+        for step in (load_committed, sync_once, refresh_predictions):
             try:
-                await asyncio.to_thread(refresh_predictions)
+                await asyncio.to_thread(step)
             except Exception:
-                log.exception("Price predictions could not be computed")
+                log.exception("Kalimati update step failed: %s", step.__name__)
         await asyncio.sleep(1800)
