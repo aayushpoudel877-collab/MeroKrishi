@@ -1,7 +1,7 @@
 """Seven-day Kalimati price outlook: a price, an 80% range and rise/fall chances for each produce.
 
-The models learn relative price moves from the 2013-2021 archive only, so every price collected
-since 2026 is unseen and gives an honest accuracy figure that grows with each market day.
+The models learn relative price moves from the 2013-2021 archive and from collected prices that have
+left the six-month live window. They never see the prices inside it, so scoring on those is honest.
 """
 from datetime import timedelta
 from pathlib import Path

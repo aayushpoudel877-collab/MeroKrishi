@@ -34,7 +34,7 @@ const english = {
 "खुर्सानी हरियो(लाम्चो)": "Green chilli (long)",
 "खु्र्सानी सुकेको": "Dry chilli",
 "गाजर(तराई)": "Carrot (Terai)",
-"गान्टे मूला": "Kohlrabi",
+"गान्टे मूला": "Turnip (gante mula)",
 "गुन्दुक": "Gundruk (fermented greens)",
 "गोलभेडा ठूलो(भारतीय)": "Big tomato (Indian)",
 "गोलभेडा सानो(टनेल)": "Small tomato (tunnel)",
@@ -126,7 +126,17 @@ const english = {
 "स्याउ(फूजी)": "Apple (Fuji)",
 "स्याउ(मुस्ताङ्ग)": "Apple (Mustang)",
 "हरियो धनिया": "Green coriander",
-"हरियो फर्सी(डल्लो)": "Green squash (round)"
+"हरियो फर्सी(डल्लो)": "Green squash (round)",
+"किनु": "Kinnow",
+"कोइरालो": "Bauhinia flower (koiralo)",
+"ग्याठ कोबी": "Kohlrabi",
+"बन्दा(तराई)": "Cabbage (Terai)",
+"बन्दा(नरिवल)": "Cabbage (Nariwal)",
+"मकै(हरियो)": "Green maize",
+"लीच्ची(भारतीय)": "Lychee (Indian)",
+"लीच्ची(लोकल)": "Lychee (local)",
+"सलगम": "Turnip",
+"स्याउ(झोले)": "Apple (Jholey)"
 };
 
 const nepali = {
