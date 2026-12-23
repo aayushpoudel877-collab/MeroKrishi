@@ -34,14 +34,17 @@ BACKFILL_DAYS = 30
 # Committed by the daily job; data/live sits beside backend/ in the repository and beside app/ in Docker.
 LIVE_DIR = next((p / "data/live" for p in Path(__file__).resolve().parents if (p / "data/live").is_dir()), None)
 PRICE_FIELDS = ["commodity", "date", "unit", "minimum_npr", "maximum_npr", "average_npr"]
-LIVE_URL = "https://raw.githubusercontent.com/aayushpoudel877-collab/MeroKrishi/main/data/live/"
+LIVE_URLS = (  # the same files behind two separate rate limits
+    "https://raw.githubusercontent.com/aayushpoudel877-collab/MeroKrishi/main/data/live/",
+    "https://api.github.com/repos/aayushpoudel877-collab/MeroKrishi/contents/data/live/",
+)
 FORECAST_FIELDS = ["issued_at", "commodity", "data_through", "forecast_date", "predicted_npr"]
 DAILY_MODEL = "price-baseline-daily-issue"
 MONTH_NAMES = (
     ("बैशाख", "वैशाख"), ("जेठ", "ज्येष्ठ"), ("असार", "आषाढ"),
     ("साउन", "श्रावण"), ("भदौ", "भाद्र"), ("असोज", "आश्विन"),
     ("कात्तिक", "कार्तिक"), ("मङ्सिर", "मंसिर"), ("पुस", "पौष"),
-    ("माघ",), ("फागुन", "फाल्गुन"), ("चैत", "चैत्र"),
+    ("माघ",), ("फागुन", "फाल्गुन", "फाल्गुण"), ("चैत", "चैत्र"),
 )
 MONTHS = {name: month for month, names in enumerate(MONTH_NAMES, 1) for name in names}
 DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
@@ -54,7 +57,8 @@ HISTORY_NAMES = {
 }
 
 
-def parse_bulletin(html: str) -> bytes:
+def parse_bulletin(html: str, day: date) -> tuple[int, str, bytes]:
+    """How many days the page's printed date is from `day`, that date, and the per-kilogram rows as CSV for `day`."""
     page = BeautifulSoup(html, "html.parser")
     for heading in page.select("h2,h3,h4,h5"):
         label = heading.get_text(" ", strip=True).translate(DIGITS)
@@ -63,25 +67,37 @@ def parse_bulletin(html: str) -> bytes:
             break
     else:
         raise ValueError("Missing dated wholesale bulletin")
-    month, day, year = match.groups()
-    published = nepali_datetime.date(int(year), MONTHS[month], int(day)).to_datetime_date()
+    month, number, year = match.groups()
+    if month not in MONTHS:
+        raise ValueError(f"Unknown month {month}")
+    # From June 2027 the market's calendar and nepali_datetime differ by a day in some months, so the day asked for
+    # is the date. Counting from the first of the month allows a 32nd that only the market has.
+    printed = nepali_datetime.date(int(year), MONTHS[month], 1).to_datetime_date() + timedelta(days=int(number) - 1)
+    days_off = abs((printed - day).days)
+    if days_off > 1:
+        raise ValueError(f"The page shows {printed}")
     table = heading.find_next("table")
     if table is None:
         raise ValueError("Missing wholesale price table")
-    buffer = io.StringIO()
-    writer = csv.writer(buffer)
-    writer.writerow(["commodity", "date", "unit", "minimum_npr", "maximum_npr", "average_npr"])
-    imported = 0
+    rows = {}
     for row in table.select("tr"):
         cells = [cell.get_text(" ", strip=True).translate(DIGITS) for cell in row.select("td")]
-        if len(cells) != 5 or re.sub(r"[.\s\u200c\u200d]", "", cells[1]) != "केजी":
+        if len(cells) != 5 or not cells[0] or re.sub(r"[.\s\u200c\u200d]", "", cells[1]) != "केजी":
             continue
         prices = [re.sub(r"^र[ूु]\.?\s*", "", value).replace(",", "") for value in cells[2:]]
-        writer.writerow([HISTORY_NAMES.get(cells[0], cells[0]), published, "kg", *prices])
-        imported += 1
-    if not imported:
+        try:
+            low, high, average = map(float, prices)
+        except ValueError:
+            continue
+        if 0 < low <= average <= high < 1e6:  # the site rejects a whole price file over one mistyped row
+            rows[HISTORY_NAMES.get(cells[0], cells[0])] = prices
+    if not rows:
         raise ValueError("No per-kilogram observations in bulletin")
-    return buffer.getvalue().encode()
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(PRICE_FIELDS)
+    writer.writerows([name, day, "kg", *prices] for name, prices in rows.items())
+    return days_off, match.group(0), buffer.getvalue().encode()
 
 
 def days_to_sync(last: date | None, today: date, back: int = BACKFILL_DAYS) -> list[date]:
@@ -110,15 +126,26 @@ def fetch_bulletin(day: date) -> str:
     return _read(opener, Request(URL, data=body, headers=headers))
 
 
+def new_bulletins(last: date | None, back: int = BACKFILL_DAYS) -> list[bytes]:
+    """Each market day's prices as CSV, from the last stored day to today."""
+    found = []
+    for day in days_to_sync(last, market_today(), back):
+        try:
+            found.append(parse_bulletin(fetch_bulletin(day), day))
+        except ValueError as reason:  # closed that day, not published yet, or unreadable
+            log.info("No prices for %s: %s", day, reason)
+        except OSError as error:
+            log.warning("The market site could not be reached: %s", error)
+            break  # the next run continues from the last stored day
+    # A date printed on two pages means the site repeated a bulletin. It belongs to the closer day, sorted last here.
+    return list({printed: content for _, printed, content in sorted(found, reverse=True)}.values())
+
+
 def sync_once():
     with SessionLocal() as db:
         last = db.scalar(select(func.max(PriceRecord.observed_on)).where(PriceRecord.source_name == SOURCE))
     imported = 0
-    for day in days_to_sync(last, market_today()):
-        try:
-            content = parse_bulletin(fetch_bulletin(day))
-        except ValueError:
-            continue  # no market that day, or today's bulletin is not published yet
+    for content in new_bulletins(last):
         with SessionLocal() as db:
             result = import_price_csv(db, content, source_name=SOURCE, source_url=URL, revise_same_source=True)
         imported += result.rows_inserted + result.rows_revised
@@ -190,16 +217,18 @@ _loaded: dict[str, str | None] = {}  # file name -> ETag of the version in use, 
 
 def _download(name: str) -> tuple[bytes, str | None] | None:
     """The file as last committed to GitHub, or None when it is unchanged or cannot be reached."""
-    headers = {"User-Agent": "MeroKrishi daily market reader"}
+    headers = {"User-Agent": "MeroKrishi daily market reader", "Accept": "application/vnd.github.raw"}
     if _loaded.get(name):
         headers["If-None-Match"] = _loaded[name]
-    try:
-        with build_opener().open(Request(LIVE_URL + name, headers=headers), timeout=10) as response:
-            return response.read(), response.headers["ETag"]
-    except OSError as error:  # includes HTTP errors; 304 means unchanged
-        if getattr(error, "code", None) != 304:
-            log.warning("Could not fetch %s: %s", name, error)
-        return None
+    for url in LIVE_URLS:
+        try:
+            with build_opener().open(Request(url + name, headers=headers), timeout=10) as response:
+                return response.read(), response.headers["ETag"]
+        except OSError as error:  # includes HTTP errors; 304 means unchanged
+            if getattr(error, "code", None) == 304:
+                return None
+            log.warning("Could not fetch %s: %s", url + name, error)
+    return None
 
 
 def load_committed() -> None:
@@ -224,6 +253,8 @@ def refresh_if_due(every: int = 600) -> None:
     """For hosts without a background loop: reload on request, at most once per `every` seconds."""
     global _refreshed_at
     with _refresh_lock:
+        if not all(_loaded.get(name) for name in LIVE_FILES):
+            every = 30  # a bundled copy is in use, and it is as old as the last deploy
         if _refreshed_at is None or monotonic() - _refreshed_at > every:
             load_committed()
             _refreshed_at = monotonic()

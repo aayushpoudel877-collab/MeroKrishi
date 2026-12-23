@@ -155,12 +155,16 @@ export function Predictions({ api, tr, revision }) {
   const acc = data.accuracy;
   const week = data.outlook?.week ?? [];
   const rows = all ? week : week.slice(0, 10);
-  const last = data.outlook?.accuracy.at(-1);
+  // When no bulletin arrives for a week, every forecast day is already past.
+  const outlook = week[0]?.date >= nepalDay() ? data.outlook : null;
+  const last = outlook?.accuracy.at(-1);
   return <section className="panel predictions">
     <h2>{tr('Prices over the next seven days', 'आउँदो सात दिनको मूल्य')}</h2>
+    {data.outlook && !outlook && <p>{tr(`No new Kalimati prices have come in since ${data.outlook.data_through}, so there is no forecast for the coming days. It returns by itself with the next bulletin.`,
+      `${data.outlook.data_through} पछि कालीमाटीको नयाँ मूल्य आएको छैन, त्यसैले आउँदा दिनको अनुमान छैन। नयाँ मूल्य आएपछि अनुमान आफैं देखिनेछ।`)}</p>}
     {last && <>
-    <p>{tr(`Forecast from Kalimati prices up to ${data.outlook.data_through}, updated after every new bulletin. The clearest moves come first. Choose a produce to see each day.`,
-      `${data.outlook.data_through} सम्मको कालीमाटी मूल्यबाट गरिएको अनुमान, हरेक नयाँ मूल्यपछि अद्यावधिक हुन्छ। सबैभन्दा स्पष्ट परिवर्तन माथि छ। हरेक दिनको मूल्य हेर्न उपज छान्नुहोस्।`)}</p>
+    <p>{tr(`Forecast from Kalimati prices up to ${outlook.data_through}, updated after every new bulletin. The clearest moves come first. Choose a produce to see each day.`,
+      `${outlook.data_through} सम्मको कालीमाटी मूल्यबाट गरिएको अनुमान, हरेक नयाँ मूल्यपछि अद्यावधिक हुन्छ। सबैभन्दा स्पष्ट परिवर्तन माथि छ। हरेक दिनको मूल्य हेर्न उपज छान्नुहोस्।`)}</p>
     <div className="movers">
       <div><span>{tr('Real price fell inside the range', 'वास्तविक मूल्य दायराभित्र परेको')}</span><strong>{Math.round(last.inside * 100)}%</strong><small>{tr(`of ${last.n.toLocaleString()} past seven-day forecasts`, `विगतका ${last.n.toLocaleString()} सात दिने अनुमानमध्ये`)}</small></div>
       <div><span>{tr('How far off we are, on average', 'औसतमा कति फरक पर्छ')}</span><strong>Rs {fmt(last.mae)}</strong><small>{tr('per kg, seven days ahead', 'प्रति केजी, सात दिनअगाडि')}</small></div>
@@ -174,7 +178,7 @@ export function Predictions({ api, tr, revision }) {
     </>}
     <label>{tr('Produce', 'उपज')}<select value={pick} onChange={e => setPick(e.target.value)}>
       {data.items.map(r => [r.commodity, produceName(r.commodity, tr)]).sort((a, b) => a[1].localeCompare(b[1])).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-    {data.outlook && data.series && <Outlook outlook={data.outlook} recent={data.series.filter(p => p.actual != null).slice(-21)} name={produceName(state.shown, tr)} tr={tr} />}
+    {outlook && data.series && <Outlook outlook={outlook} recent={data.series.filter(p => p.actual != null).slice(-21)} name={produceName(state.shown, tr)} tr={tr} />}
     {data.series && <>
       <h3>{tr('Past days: our forecast and the real price', 'विगतका दिन: हाम्रो अनुमान र वास्तविक मूल्य')}</h3>
       <p className="note">{tr(`Each forecast was made one day ahead, using only earlier prices. Over ${acc.days} market days it was off by Rs ${acc.mae_ml} on average. Assuming no change was off by Rs ${acc.mae_baseline}.`,

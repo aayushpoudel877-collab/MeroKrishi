@@ -6,7 +6,7 @@
   "functions": {
     "api/index.py": {
       "includeFiles": "{backend/app/**,backend/scripts/**,data/raw/**,data/live/**,data/processed/**}",
-      "maxDuration": 60
+      "maxDuration": 300
     }
   },
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]

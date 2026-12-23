@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Read bulletins from the month of Falgun. The market spells it "फाल्गुण", which would have stopped the daily job in February 2027.
+- Store prices under the requested day, because the market's Nepali calendar differs from ours by a day in some months from June 2027.
+- Skip mistyped rows in a bulletin. One of them would have made the site refuse the whole price file.
+- Keep about six months of prices in the file the site loads. Older ones move to `data/live/kalimati_older.csv`, and the seven-day models learn from them.
+- Open a GitHub issue when no bulletin arrives for five days, and hide a forecast once all its days have passed.
+- Pin the library versions of the daily job.
+- Add English names for ten more kinds of produce, and correct "गान्टे मूला" from kohlrabi to turnip.
 - Read prices, predictions and forecasts from GitHub at run time, so the public site stays current without a redeploy. It previously served an empty database.
 - Replace the seven-day forecast that repeated the last price with a trained model that gives a price, a range and rise/fall chances, scored on unseen 2026 prices.
 - Collect prices every two hours in the day instead of once, because GitHub ran the single noon job hours late.
