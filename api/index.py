@@ -7,7 +7,11 @@ from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-# shortcut: /tmp SQLite resets on every cold start; set MEROKRISHI_DATABASE_URL to a Postgres URL to keep data
+# A PostgreSQL database connected to the Vercel project arrives as DATABASE_URL, without this app's driver name.
+database = os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DATABASE_URL")
+if database:
+    os.environ.setdefault("MEROKRISHI_DATABASE_URL", "postgresql+psycopg://" + database.split("://", 1)[1])
+# shortcut: without one, /tmp SQLite resets on every cold start; docs/DEPLOYMENT.md says how to keep accounts
 os.environ.setdefault("MEROKRISHI_DATABASE_URL", "sqlite:////tmp/merokrishi.db")
 os.environ.setdefault("MEROKRISHI_MARKET_SYNC", "0")  # no background loops on serverless; see keep_prices_current
 os.environ.setdefault("MEROKRISHI_CROP_ARTIFACT_DIR", "/tmp/artifacts")
@@ -18,11 +22,12 @@ if not Path(os.environ["MEROKRISHI_CROP_MODEL_PATH"]).exists():
     from scripts.train_crop_model import main as train_crop_model
     train_crop_model()
 
-import app.db.models  # noqa: E402,F401  register tables
-from app.db.base import Base  # noqa: E402
-from app.db.session import engine  # noqa: E402
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
 
-Base.metadata.create_all(engine)
+config = Config()
+config.set_main_option("script_location", str(ROOT / "backend/migrations"))
+command.upgrade(config, "head")
 
 from app.main import app  # noqa: E402
 from app.services.market_sync import refresh_if_due  # noqa: E402

@@ -5,7 +5,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{backend/app/**,backend/scripts/**,data/raw/**,data/live/**,data/processed/**}",
+      "includeFiles": "{backend/app/**,backend/scripts/**,backend/migrations/**,data/raw/**,data/live/**,data/processed/**}",
       "maxDuration": 300
     }
   },

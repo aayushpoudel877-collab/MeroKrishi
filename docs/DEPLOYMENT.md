@@ -46,3 +46,11 @@ The [Docker and Chromium verification run](https://github.com/aayushpoudel877-co
 ## Public hosting
 
 The Compose demo binds to loopback. Public hosting needs a host, TLS, abuse controls, tested backups and a verified price-data update process. Protect account recovery, administrative access and deployment secrets before inviting public users.
+
+### Keep accounts on the Vercel site
+
+Without a database, the Vercel site keeps accounts in a temporary file that is lost whenever the site goes to sleep. To keep them:
+
+1. In the Vercel dashboard, open the project and choose **Storage**. Create a PostgreSQL database (Neon has a free plan) in Washington, D.C. (`iad1`), where the site runs, and connect it to the project. The first price import makes about 2,000 small writes, which take too long if the database is far away.
+2. Redeploy. The first visit creates the tables.
+3. Register your account on the site, then run the `UPDATE` statement from [Administrator access](#administrator-access) in the database's SQL editor. Sign out and back in.

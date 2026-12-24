@@ -4,6 +4,7 @@ import argparse
 import json
 from datetime import date, timedelta
 from decimal import Decimal
+from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -37,12 +38,17 @@ def main(*, after_restart: bool) -> None:
         html = reply.read()
         assert b'id="root"' in html and b'/assets/' in html
     assert request("/health/ready")["database"] == "connected"
-    vegetables = request("/prices/vegetables")
+    # The server loads the current prices in the background just after it starts, so wait for them.
+    for _ in range(60):
+        vegetables = request("/prices/vegetables")
+        current = [item for item in vegetables["items"] if item["last_observed_on"] > ARCHIVE_END]
+        if current:
+            break
+        sleep(1)
     # The live bulletin extends these four archive series, so the archive is checked by date.
     archived = [item for item in vegetables["items"] if item["commodity"] in ARCHIVE_SERIES]
     assert len(archived) == 4
     archive_total = 0
-    current = [item for item in vegetables["items"] if item["last_observed_on"] > ARCHIVE_END]
     if current:
         latest = max(item["last_observed_on"] for item in current)
         bulletin = request("/prices/daily?" + urlencode({"day": latest}))
