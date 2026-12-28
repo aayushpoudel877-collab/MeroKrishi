@@ -15,7 +15,7 @@ These are the fields the app needs. Check the source files before setting input 
 | rainfall | numeric | Rainfall | Confirm source unit |
 | label | string | Crop class | Canonical crop label from dataset |
 
-Proposal dataset: public crop recommendation dataset cited as Ingle (n.d.), Kaggle, approximately 2,200 records and 22 crop classes. Verify actual downloaded version, row/class counts, license/access terms and source columns before recording these as final dataset facts.
+Dataset: public crop recommendation dataset (Nalluri, n.d., Kaggle), 2,200 rows and 22 crops with 100 rows each. The source does not state the period its rainfall covers. Confirm the licence terms before wider use.
 
 ## Vegetable wholesale price records
 

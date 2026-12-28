@@ -2,28 +2,38 @@
 
 ## Purpose and scope
 
-MeroKrishi supports crop planning and Kalimati wholesale price exploration for Nepali farmers. Its users are visitors who browse prices, registered farmers who receive and revisit recommendations, and administrators who manage the price dataset. The [proposal traceability matrix](REQUIREMENTS_TRACEABILITY.md) defines priority and acceptance evidence.
+MeroKrishi helps Nepali farmers compare crops for their soil and weather, and follow Kalimati wholesale prices. Visitors browse prices and forecasts. Registered farmers also get crop advice, saved history and the soil check. Administrators import price files and view the crop model evaluation. A scheduled job collects the daily bulletin.
 
-## Interfaces and acceptance
+The requirements and priorities below are those of the project proposal, Table 1.3. The [traceability matrix](REQUIREMENTS_TRACEABILITY.md) links each one to its code and tests.
 
-| ID | Interface | Acceptance |
+## Functional requirements
+
+| ID | Requirement | Priority | Acceptance |
+|---|---|---|---|
+| FR1 | Accounts | Must | Registration creates a farmer. Sign-in issues an expiring token. Sign-out revokes it. |
+| FR2 | Crop inputs | Must | All seven soil and weather values are required and must lie inside the model's training range. The form shows each range. |
+| FR3 | Crop advice | Must | Up to three ranked crops are returned and saved with the model version. |
+| FR4 | Price history | Must | Observed prices can be browsed by produce, grade and date in NPR/kg. Missing days are not filled in. |
+| FR5 | Price forecasts | Must | Each produce has a next-day and a seven-day estimate, an 80% range and the chance of a rise or fall. The data date is shown, and a forecast whose days have all passed is hidden. |
+| FR6 | Daily bulletins | Must | Bulletins are collected and checked on a schedule. Corrections replace the stored price, and gaps of up to 30 days are filled. |
+| FR7 | Forecast comparison | Must | For a chosen date, show the change since the previous market day and the forecast beside the real price. |
+| FR8 | Own history only | Must | An account can read only its own recommendations. |
+| FR9 | Two languages | Should | Navigation, forms and results are in English and Nepali. Source names and some API error details keep their original language. |
+| FR10 | CSV import | Should | Only administrators can import. One invalid or conflicting row rejects the whole file. |
+| FR11 | Model evaluation | Should | Administrators can view the crop model's test results against the Decision Tree. |
+| FR12 | Soil check | Should | A signed-in farmer screens a photo on the phone and follows a squeeze test. The photo is not uploaded. |
+| FR13 | District weather | Should | A chosen district fills in temperature, humidity and 30-day rainfall. The farmer can change them. A reading outside the model's range is reported and left empty. |
+
+Retraining models from the website is not part of the project proposal. Models are trained with the scripts in `backend/scripts`.
+
+## Non-functional requirements
+
+| ID | Requirement | How it is checked |
 |---|---|---|
-| FR1 | Account | Valid registration creates a farmer. Sign-in issues an expiring token. Sign-out revokes the presented token. |
-| FR2 | Crop inputs | All seven numeric soil and weather measurements are required and checked against the model training domain. |
-| FR3 | Crop advice | Return up to three ranked crop labels with benchmark model scores and save the request with model provenance. |
-| FR4 | Market history | Browse series by commodity and grade, filter dates and display unfilled observations in NPR/kg. |
-| FR5 | Forecast | Return seven points from the latest observation only when sufficient history exists. Stale series require explicit historical demonstration. |
-| FR6 | My history | Only the authenticated account's recommendations are returned. |
-| FR7 | Language | Provide English and Nepali labels for primary screens and navigation. Source labels and API error details retain their original language. |
-| FR8 | Price import | Restrict uploads to administrators. Validate the full file, preserve provenance and reject conflicts atomically. |
-| FR9 | Model evaluation | Show the verified crop benchmark evaluation to administrators. Offline scripts train alternatives. In-app retraining and activation remain pending. |
-| FR10 | Weather lookup | Optional. Manual input is the supported data entry path. |
+| NFR1 Performance | Crop and saved forecast requests return within about three seconds | `python -m scripts.measure_latency` |
+| NFR2 Security | Argon2 passwords, expiring and revocable tokens, role checks, input validation, secrets from the environment, soil photos kept on the device | Backend tests |
+| NFR3 Usability | Simple forms with units, mobile layout, two languages, readable ranges | Browser test. Feedback from farmers has still to be collected. |
+| NFR4 Reliability | A bad import changes nothing. A failed download keeps the last valid prices. Five days without a bulletin opens a GitHub issue. | Backend tests |
+| NFR5 Maintainability | Documented API, migrations, repeatable training, pinned job dependencies, automated tests | CI |
 
-## Non-functional verification
-
-- Performance target is about three seconds per prediction under normal use. Record a repeatable workload, hardware, cold and warm timings, and percentiles before claiming the target is met.
-- Security relies on Argon2 passwords, expiring and revocable bearer tokens, role checks, validation and owner-scoped history. Deployment uses environment-supplied secrets.
-- Usability evidence covers the main browser journeys and mobile layout. Record usability feedback separately if the supervisor requests it.
-- Reliability requires validation failures to preserve stored data and report an actionable error. Data and model provenance accompany generated results.
-- Portability requires Docker Compose V2 for the local deployment and a modern browser for the web interface.
-- Maintainability relies on API contracts, migration history, reproducible training, dataset provenance and independently runnable CI checks.
+Results are in the [test report](TEST_REPORT.md).
