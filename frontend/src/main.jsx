@@ -8,6 +8,7 @@ import './style.css';
 import { DailyMarket, Predictions, SoilCheck } from './FarmChecks';
 import { districts, districtWeather } from './weather';
 import { produceName } from './produce';
+import { ranges, splitReading } from './ranges';
 
 const fields = [
   ['nitrogen', 'Nitrogen (N)', 'नाइट्रोजन (N)', 90],
@@ -134,10 +135,12 @@ function Crop({ tr, request }) {
     setWeather({ busy: true });
     try {
       const reading = await districtWeather(districts[index]);
-      const filled = Object.fromEntries(Object.entries(reading).filter(([key, value]) => key !== 'time' && value != null));
-      setValues(current => ({ ...current, ...filled }));
+      const { usable, outside } = splitReading(reading);
+      // Clear a value the model cannot use, so an older entry is not mistaken for this district's weather.
+      const cleared = Object.fromEntries(Object.keys(outside).map(key => [key, '']));
+      setValues(current => ({ ...current, ...usable, ...cleared }));
       setResult(null);
-      setWeather({ time: reading.time, missing: !('rainfall' in filled) });
+      setWeather({ time: reading.time, missing: reading.rainfall == null, outside });
     } catch {
       setWeather({ error: true });
     }
@@ -176,9 +179,20 @@ function Crop({ tr, request }) {
             `आज ${weather.time.slice(11)} को तापक्रम र आर्द्रता, र पछिल्ला ३० दिनको वर्षा (Open-Meteo)। मान बदल्न सकिन्छ।`)}
           {weather.missing && ' ' + tr('Rainfall was not available.', 'वर्षाको तथ्याङ्क उपलब्ध भएन।')}
         </p>
-        <div className="fields">{fields.map(([key, en, ne]) => <label key={key}>{tr(en, ne)}
-          <input type="number" step="any" required disabled={busy} value={values[key] ?? ''} onChange={event => updateValues({ ...values, [key]: event.target.value })} />
-        </label>)}</div>
+        {Object.entries(weather.outside ?? {}).map(([key, value]) => {
+          const [, en, ne] = fields.find(([name]) => name === key);
+          const [low, high] = ranges[key];
+          return <p key={key} className="notice" role="status">{tr(
+            `${en}: measured ${value}, but the model only knows ${low} to ${high}. Enter the value you expect while the crop grows.`,
+            `${ne}: मापन ${value} छ, तर मोडेलले ${low} देखि ${high} सम्म मात्र चिन्छ। बाली हुर्कने समयमा अपेक्षित मान लेख्नुहोस्।`)}</p>;
+        })}
+        <div className="fields">{fields.map(([key, en, ne]) => <div key={key}>
+          <label>{tr(en, ne)}
+            <input type="number" step="any" required disabled={busy} value={values[key] ?? ''} min={ranges[key][0]} max={ranges[key][1]}
+              aria-describedby={key + '-range'} onChange={event => updateValues({ ...values, [key]: event.target.value })} />
+          </label>
+          <small id={key + '-range'}>{ranges[key].join('–')}</small>
+        </div>)}</div>
         <div className="actions">
           <button disabled={busy}>{tr('Recommend crops', 'बाली सिफारिस हेर्नुहोस्')}</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => updateValues(Object.fromEntries(fields.map(([key, , , value]) => [key, value])))}>

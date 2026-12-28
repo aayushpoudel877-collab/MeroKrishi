@@ -113,6 +113,7 @@ p { color: var(--ink-2); max-width: 68ch; }
 .error, [role=alert] { padding: .7rem 1rem; background: var(--chili-soft); color: #7d2617; border-radius: 14px; }
 .weather-note { margin: -.4rem 0 0; font-size: .88rem; color: var(--ink-3); }
 .weather-note:empty { display: none; }
+.notice { margin: 0; padding: .8rem 1rem; border-radius: 14px; background: #fbf0d9; color: #6b4a0b; font-size: .92rem; }
 
 /* Market */
 .freshness { margin: 0 0 1.25rem; padding: .7rem 1rem; max-width: none; border-radius: 14px; background: var(--leaf-soft); color: var(--ink-2); font-size: .92rem; }

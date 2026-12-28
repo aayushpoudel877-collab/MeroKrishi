@@ -31,6 +31,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: "22"
+      - name: Run frontend unit tests
+        run: npm test --prefix frontend
       - name: Install Chromium test tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/demo-browser" --no-audit --no-fund playwright
