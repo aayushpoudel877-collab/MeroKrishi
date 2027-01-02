@@ -39,7 +39,7 @@ The expected result is `UPDATE 1`. Give this role only to the account responsibl
 | Admin upload | Malformed rows or conflicts reject the entire upload; a farmer receives HTTP 403 | Backend API tests |
 | Frontend build | React production files load from the same origin as the API | Docker build and HTTP demo smoke |
 
-Run `python backend/scripts/smoke_demo.py` against a fresh demo database with the server running. The smoke test registers a dedicated test account and creates saved records. For the submission record, capture the Actions run URL, date, test counts, browser and viewport, screenshots, and the locally measured inference latency.
+Run `python backend/scripts/smoke_demo.py` against a fresh demo database with the server running. The smoke test registers a dedicated test account and creates saved records. The latest results, including response times, are in the [test report](TEST_REPORT.md).
 
 The [Docker and Chromium verification run](https://github.com/aayushpoudel877-collab/MeroKrishi/actions/runs/47617739005) includes four screenshots under the `demo-screenshots` artifact. They show market prices, the historical forecast, crop advice and the Nepali mobile view.
 

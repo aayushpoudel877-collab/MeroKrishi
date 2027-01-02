@@ -68,6 +68,6 @@ Each request is stored in `crop_recommendations`, including its input measuremen
 - 503: model artifact or manifest is unavailable or invalid.
 - 201: recommendation created and persisted.
 
-## Not included in this milestone
+## Not included
 
-Recommendation history retrieval, feedback, local crop calendars, soil test integrations, location-aware agronomic rules, yield estimates, calibrated uncertainty, price forecasting endpoints and frontend integration are separate tasks.
+Feedback on results, local crop calendars, soil laboratory integrations, yield estimates and calibrated scores are not built.

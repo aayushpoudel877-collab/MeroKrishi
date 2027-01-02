@@ -1,40 +1,40 @@
-# Requirements Traceability Matrix
+# Requirements traceability matrix
 
-Source of truth: submitted proposal, sections 1.3–1.5.1.3 and Tables 1.1, 1.3 and 1.4. This matrix preserves proposal priorities; it does not mark requirements implemented.
+Source: project proposal, Tables 1.1, 1.3 and 1.4. Test files are in `backend/tests` unless a path is given. "Browser test" is `frontend/tests/demo-browser.cjs`.
 
-| ID | Proposal requirement | Priority | Planned component | Acceptance evidence |
-|---|---|---|---|---|
-| FR1 | Register, log in and log out securely | Must | Auth API/UI | Auth tests; password hashes; session/token logout behavior verified |
-| FR2 | Enter N, P, K, pH, temperature, humidity and rainfall | Must | Crop form/API | Required fields validated; valid request accepted; invalid request gives readable error |
-| FR3 | Recommend top three crops with confidence score | Must | Crop ML/API/UI | Ranked up-to-3 outputs from model; scores documented as model estimates; tested against trained artifact |
-| FR4 | Select vegetable and view historical prices | Must | Price API/UI | Supported vegetable list and dated historical records shown with units/source |
-| FR5 | Forecast selected vegetable price for next 7 days | Must | Price ML/API/UI | Seven dated future points when data supports it; no future leakage; unavailable state for insufficient history |
-| FR6 | View previous recommendations | Should | History API/UI/DB | Authenticated user sees own records only; access isolation tested |
-| FR7 | English and Nepali labels | Should | Frontend i18n | Main interface labels switch correctly in both languages |
-| FR8 | Admin uploads new price data as CSV | Must | Admin API/UI | Admin-only upload; schema/row validation; clear import report |
-| FR9 | Admin retrains models and views evaluation scores | Should | Admin ML/API/UI | Candidate training runs; metrics persisted and viewable; invalid candidate not activated |
-| FR10 | Optionally fetch weather values by location | Could | Weather integration | Optional; requires provider/terms/consent; manual input remains available |
+| ID | Requirement | Priority | Code | Test evidence | Status |
+|---|---|---|---|---|---|
+| FR1 | Register, sign in, sign out | Must | `api/routes/auth.py`, `core/security.py` | `test_auth.py`, browser test | Done |
+| FR2 | Seven checked inputs | Must | `schemas/crop.py`, `api/routes/crop.py`, `frontend/src/ranges.js` | `test_crop_api.py`, `frontend/tests/units.test.js` | Done |
+| FR3 | Top three crops, saved with model version | Must | `ml/crop_model.py`, `ml/crop_service.py` | `test_crop_model.py`, `test_crop_service.py`, `test_crop_api.py` | Done |
+| FR4 | Price history by produce, grade and date | Must | `api/routes/prices.py` | `test_price_api.py`, browser test | Done |
+| FR5 | Next-day and seven-day forecasts with range and direction | Must | `ml/daily_ml.py`, `ml/outlook.py` | `test_daily_ml.py`, `test_outlook.py`, `test_market_sync.py` | Done |
+| FR6 | Daily bulletin collection, correction and backfill | Must | `services/market_sync.py`, `scripts/update_kalimati_daily.py` | `test_market_sync.py` | Done |
+| FR7 | Change since last market day, forecast beside real price | Must | `api/routes/prices.py`, `frontend/src/FarmChecks.jsx` | `test_price_api.py`, browser test | Done |
+| FR8 | Own recommendation history only | Must | `api/routes/history.py` | `test_history_api.py` | Done |
+| FR9 | English and Nepali | Should | `frontend/src/main.jsx`, `frontend/src/produce.js` | `frontend/tests/units.test.js`, browser test | Done |
+| FR10 | Administrator CSV import | Should | `api/routes/admin.py`, `services/price_ingestion.py` | `test_price_ingestion.py`, `test_price_api.py`, browser test | Done |
+| FR11 | Crop model evaluation view | Should | `api/routes/admin.py` | Browser test | Done |
+| FR12 | Soil photo and squeeze test on the device | Should | `frontend/src/FarmChecks.jsx` | Browser test | Done |
+| FR13 | District weather with manual override | Should | `frontend/src/weather.js`, `frontend/src/ranges.js` | `frontend/tests/units.test.js`, browser test | Done |
 
-## Non-functional requirements from Table 1.4
-
-| ID | Category | Proposal requirement | Verification approach |
+| ID | Quality | Evidence | Status |
 |---|---|---|---|
-| NFR1 | Performance | Predictions within about 3 seconds under normal use | Measure API inference latency with documented hardware, dataset/model and test load |
-| NFR2 | Security | Password hashes, token authentication (JWT), input validation | Security tests; verify hashes; validate authorization and malformed inputs |
-| NFR3 | Usability | Simple forms, clear results and visible labels for limited technical experience | Task-based usability check with sample users; record feedback |
-| NFR4 | Reliability | Invalid input/missing data handled with clear errors; no crash | Negative tests and error-path integration tests |
-| NFR5 | Portability | Common browsers and mobile screens | Browser and responsive-layout checks |
-| NFR6 | Maintainability | Modular code; models/data separated for updates | Code structure review and model/data replacement test |
+| NFR1 | Performance | [Response times](TEST_REPORT.md#performance) | Met on the test computer |
+| NFR2 | Security | `test_auth.py`, `test_history_api.py`, `test_price_api.py` | Tested |
+| NFR3 | Usability | Browser test at desktop and 390 px mobile width | Farmer feedback still to be collected |
+| NFR4 | Reliability | `test_price_ingestion.py`, `test_market_sync.py` | Tested |
+| NFR5 | Maintainability | CI, migrations, training scripts | In place |
 
-## Objective-to-evidence mapping (Table 1.1)
+## Objectives
 
-1. Data: cleaned datasets, source documentation, recorded transformations and quality report.
-2. Crop model: held-out metrics and 5-fold CV.
-3. Price model: time-based MAE/RMSE compared with previous-day baseline.
-4. API: endpoint tests and measured response time.
-5. Web UI: functional page tests and sample-user usability check.
-6. System: test cases, pass rate and defect log.
+| Objective | Measure | Evidence |
+|---|---|---|
+| 1 Crop model | Accuracy, macro precision, recall and F1 against a Decision Tree | [Crop evaluation](../backend/reports/crop_model_evaluation.md) |
+| 2 Price forecasts | MAE, RMSE and range coverage against the last price | [Outlook evaluation](../backend/reports/outlook_evaluation.md), [first price study](../backend/reports/price_model_evaluation.md) |
+| 3 Daily collection | Nepali dates and digits, corrections and missing days | `test_market_sync.py` |
+| 4 API and database | Hashed passwords, role checks, data isolation | `test_auth.py`, `test_history_api.py`, `test_postgres_integration.py` |
+| 5 Interface | Desktop and mobile, two languages | Browser test, [screenshots](screenshots) |
+| 6 Testing and deployment | Unit, integration and system tests, local deployment | [Test report](TEST_REPORT.md), [deployment guide](DEPLOYMENT.md) |
 
-## Scope control
-
-Out of scope per proposal: native mobile application, image-based disease detection, IoT soil sensors, satellite data, marketplace/orders/payments, and all-commodity price forecasting. Any change requires an explicit scope-change note.
+Out of scope: native mobile apps, disease detection, soil or weather sensors, laboratory soil analysis, yield prediction, and buying or selling.

@@ -79,6 +79,15 @@ async function main() {
     await page.screenshot({ path: 'demo-screenshots/soil-mobile.png', fullPage: true });
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole('button', { name: 'Crop advice' }).click();
+    // In the dry season a district has less rain than the model knows; the form says so and leaves it empty.
+    await page.route('https://api.open-meteo.com/**', route => route.fulfill({ json: {
+      current: { time: '2021-05-13T00:00', temperature_2m: 15, relative_humidity_2m: 60 },
+      daily: { precipitation_sum: [2.3, 0] },
+    } }));
+    await page.getByLabel('District weather').selectOption({ label: 'Chitwan' });
+    await page.getByText('measured 2.3, but the model only knows', { exact: false }).waitFor();
+    assert.equal(await page.getByLabel('Rainfall, 30 days (mm)').inputValue(), '');
+    assert.equal(await page.getByLabel('Humidity (%)').inputValue(), '60');
     await page.getByRole('button', { name: 'Fill demo values' }).click();
     await page.getByRole('button', { name: 'Recommend crops' }).click();
     await page.locator('.rankings li').nth(2).waitFor();

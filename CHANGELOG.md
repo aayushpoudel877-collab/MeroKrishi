@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Explain a district weather reading that the crop model cannot use, such as winter rainfall, and show the accepted range of every input. Crop advice was refused in the dry season without a clear reason.
+- Report RMSE as well as MAE for the seven-day outlook, and add an evaluation report by day and by produce.
+- Add frontend unit tests, a response-time check, a test report, a user guide and README screenshots.
+- Bring the specifications, diagrams and API contract in line with the 13 requirements of the project proposal.
 - Read bulletins from the month of Falgun. The market spells it "फाल्गुण", which would have stopped the daily job in February 2027.
 - Store prices under the requested day, because the market's Nepali calendar differs from ours by a day in some months from June 2027.
 - Skip mistyped rows in a bulletin. One of them would have made the site refuse the whole price file.

@@ -1,6 +1,6 @@
-# API contract and implementation status
+# API contract
 
-The API base path is `/api/v1`. Implemented and planned routes are listed separately. JSON responses use ISO 8601 dates. Price values are NPR per kilogram only after the uploaded source unit has been validated.
+The API base path is `/api/v1`. JSON responses use ISO 8601 dates. Price values are NPR per kilogram only after the uploaded source unit has been validated.
 
 ## Implemented routes
 
@@ -19,16 +19,9 @@ The API base path is `/api/v1`. Implemented and planned routes are listed separa
 | GET | `/api/v1/history/recommendations` | Authenticated | Owner-scoped, paginated crop history |
 | GET | `/api/v1/prices/vegetables` | Public | Database-backed commodity/grade list |
 | GET | `/api/v1/prices/{commodity}/history` | Public | Observed price history |
-| GET | `/api/v1/prices/{commodity}/forecast` | Public | Guarded forecast, maximum seven days |
-
-## Planned routes
-
-| Method | Full path | Access | Requirement |
-|---|---|---|---|
-| POST | `/api/v1/admin/models/retrain` | Admin | FR9 |
-| POST | `/api/v1/admin/models/{model_id}/activate` | Admin | Controlled model promotion |
-
-FR10 is optional: location-based weather fetching may be added only if a suitable provider, API terms, availability and location consent are confirmed. Crop recommendations must continue to accept manual weather inputs.
+| GET | `/api/v1/prices/{commodity}/forecast` | Public | Last-price baseline, maximum seven days |
+| GET | `/api/v1/prices/daily` | Public | One market day: price, change and forecast comparison |
+| GET | `/api/v1/prices/predictions` | Public | Next-day predictions and the seven-day outlook |
 
 ## Recommendation history
 
@@ -72,7 +65,15 @@ The complete file is validated before insertion. A malformed row or a conflict w
 
 `GET /api/v1/prices/{commodity}/history` supports `grade`, `market`, `start_date`, `end_date`, `limit` (1–365) and `offset`. Results contain observed minimum, maximum and average prices, source name and data-through date. Missing market dates are not interpolated.
 
-## Price forecast
+## Daily market
+
+`GET /api/v1/prices/daily?day=YYYY-MM-DD` returns each price of that day, the change since the previous market day, and `latest`, the newest day in the database. `issued` is a forecast saved before that day began in Nepal. `ml` is the walk-forward prediction for the day, and `predicted` repeats the previous price. Any of them can be `null`.
+
+## Predictions
+
+`GET /api/v1/prices/predictions` returns next-day predictions (`items`) and, when available, `outlook`: the price seven days ahead, its 80% range (`low`, `high`), the chances of a rise or fall above 2%, and the measured `accuracy` for each day ahead. Add `commodity` for one produce's seven days and its past predictions. The endpoint returns HTTP 503 while predictions are loading.
+
+## Baseline forecast
 
 `GET /api/v1/prices/{commodity}/forecast` supports `grade`, `market`, `horizon` (1–7) and explicit `historical=true` demonstration mode. At least 30 valid observations are required. The current production serving method is explicitly the previous-observation persistence baseline, not the Random Forest. It assumes the latest observed price persists and is not a guarantee or a market recommendation.
 

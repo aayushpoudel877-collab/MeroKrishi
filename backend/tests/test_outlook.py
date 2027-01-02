@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from app.ml.outlook import build, features
+from app.ml.outlook import build, features, score
 
 
 def market(start, days, produce=8):
@@ -22,6 +22,12 @@ def test_features_ignore_later_prices():
     first, second = (features(frame)[0].loc[lambda table: table.index.get_level_values("date") <= cut]
                      for frame in (prices, changed))
     pd.testing.assert_frame_equal(first, second)
+
+
+def test_score_reports_errors_in_rupees():
+    guess = pd.DataFrame({"change": [.1, 0], "low": [0, -.1], "high": [.2, .1]})
+    result = score(pd.Series([.2, -.4]), guess, pd.Series([100.0, 50.0]))
+    assert result == {"n": 2, "mae": 15.0, "mae_last": 20.0, "rmse": 15.81, "rmse_last": 20.0, "inside": .5}
 
 
 def test_outlook_learns_a_pattern_the_last_price_misses():

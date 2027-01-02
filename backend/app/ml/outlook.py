@@ -71,6 +71,17 @@ def _forecast(train: pd.DataFrame, move: pd.Series, rows: pd.DataFrame) -> pd.Da
     return pd.DataFrame({"change": change, "low": low, "high": high, "rise": rise, "fall": fall}, index=rows.index)
 
 
+def score(truth: pd.Series, guess: pd.DataFrame, last: pd.Series) -> dict:
+    """Errors in Rs/kg for the forecast and for repeating the last price, and the share of prices inside the range."""
+    error, unchanged = (guess["change"] - truth) * last, truth * last
+    return {
+        "n": len(truth),
+        "mae": round(float(error.abs().mean()), 2), "mae_last": round(float(unchanged.abs().mean()), 2),
+        "rmse": round(float((error ** 2).mean() ** .5), 2), "rmse_last": round(float((unchanged ** 2).mean() ** .5), 2),
+        "inside": round(float(truth.between(guess["low"] - 1e-9, guess["high"] + 1e-9).mean()), 3),
+    }
+
+
 def build(archive: pd.DataFrame, live: pd.DataFrame) -> dict:
     """Forecast the seven days after the latest bulletin and score the same models on every past live day."""
     train, moves = features(archive)
@@ -85,13 +96,7 @@ def build(archive: pd.DataFrame, live: pd.DataFrame) -> dict:
         for day, known in moves.notna().items())
     for day, found in enumerate(forecasts, start=1):
         scored = actual[day].notna()
-        truth, guess, last = actual.loc[scored, day], found[scored], rows.loc[scored, "last"]
-        accuracy.append({
-            "day": day, "n": int(scored.sum()),
-            "mae": round(float(((guess["change"] - truth) * last).abs().mean()), 2),
-            "mae_last": round(float((truth * last).abs().mean()), 2),
-            "inside": round(float(truth.between(guess["low"] - 1e-9, guess["high"] + 1e-9).mean()), 3),
-        })
+        accuracy.append({"day": day, **score(actual.loc[scored, day], found[scored], rows.loc[scored, "last"])})
         for name, row in found.xs(latest, level="date").iterrows():
             last_price = float(newest.loc[name, "last"])
             items[name]["days"].append({

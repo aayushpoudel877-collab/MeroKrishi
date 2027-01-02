@@ -8,7 +8,8 @@ This checklist tracks the project against the BIT FYP guidelines. An item is tic
 - [x] Frontend, backend and PostgreSQL integrated in the local demo.
 - [x] Crop Random Forest and price candidates trained and evaluated on the committed datasets.
 - [x] Deployed on a local server (Docker Compose demo, or `run-local.ps1` on Windows).
-- [ ] Complete testing and documentation for submission.
+- [x] Automated tests and technical documentation.
+- [ ] Final report, farmer feedback and signed forms for submission.
 
 ## Technology choice
 
@@ -28,10 +29,10 @@ This checklist tracks the project against the BIT FYP guidelines. An item is tic
 - [x] [Crop model benchmark evaluation](../backend/reports/crop_model_evaluation.md).
 - [x] Kalimati historical price extract and validation.
 - [x] Seven-day historical price baseline with evaluation by calendar horizon ([report](../backend/reports/price_model_evaluation.md)).
-- [ ] Current verified daily price data and independent evaluation.
+- [x] Daily prices from the official Kalimati bulletin, and an [outlook evaluation](../backend/reports/outlook_evaluation.md) on prices the models never saw.
+- [ ] Crop model checked with field data from Nepal.
 - [x] Admin CSV import and crop model evaluation view.
-- [ ] Admin-managed retraining and model promotion.
-- [x] Unit and integration tests for the main flows (backend pytest suite, PostgreSQL integration test, HTTP smoke test).
+- [x] Unit and integration tests for the main flows (backend pytest suite, PostgreSQL integration test, HTTP smoke test, frontend unit tests, browser test).
 - [x] Local demo walkthrough and [deployment instructions](DEPLOYMENT.md).
 
 ## GitHub requirements
@@ -40,7 +41,7 @@ This checklist tracks the project against the BIT FYP guidelines. An item is tic
 - [ ] Invite supervisor as collaborator.
 - [ ] Maintain 3–5 meaningful commits weekly.
 - [x] Use focused branches and pull requests.
-- [ ] Add screenshots to the README.
+- [x] Add screenshots to the README.
 - [ ] Avoid last-minute code pushes.
 
 ## Required documentation
@@ -50,9 +51,9 @@ This checklist tracks the project against the BIT FYP guidelines. An item is tic
 - [x] UML use case, DFD levels 0–2, ERD, class and sequence diagrams ([architecture](ARCHITECTURE.md)).
 - [x] Model training and evaluation reports with measured metrics.
 - [x] Dataset provenance and quality report.
-- [ ] Full test report.
+- [x] [Test report](TEST_REPORT.md).
 - [ ] APA final report. A [chapter draft](FYP_REPORT_DRAFT.md) is available.
-- [ ] User guide.
+- [x] [User guide](USER_GUIDE.md).
 - [x] [Deployment guide](DEPLOYMENT.md).
 - [ ] Presentation slides. A [draft outline](FYP_PRESENTATION.md) is available.
 

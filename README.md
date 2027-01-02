@@ -7,7 +7,19 @@ MeroKrishi is an individual BIT final-year project for Nepali farmers. It combin
 | Web interface | React, Vite, Chart.js |
 | API | FastAPI |
 | Database | PostgreSQL 16, SQLAlchemy, Alembic |
-| Models | scikit-learn Random Forest for crop ranking, persistence baseline for price forecasts |
+| Models | scikit-learn Random Forest for crop ranking; gradient boosting and a small neural network for price forecasts |
+
+## Screenshots
+
+| Market prices | Seven-day outlook |
+|---|---|
+| ![Daily market table](docs/screenshots/daily-market.png) | ![Seven-day price outlook](docs/screenshots/seven-day-outlook.png) |
+
+| Crop advice | Soil check on a phone | Nepali on a phone |
+|---|---|---|
+| ![Crop advice with district weather](docs/screenshots/crop-advice.png) | ![Soil check](docs/screenshots/soil-check-mobile.png) | ![Nepali market page](docs/screenshots/nepali-mobile.png) |
+
+The [user guide](docs/USER_GUIDE.md) explains each page.
 
 ## Farmer price outlook
 
@@ -34,7 +46,7 @@ docker compose -f compose.demo.yml up --build --wait
 Open [the farmer dashboard](http://127.0.0.1:8000) or [the API docs](http://127.0.0.1:8000/api/v1/docs). Stop services with `docker compose -f compose.demo.yml down`. PostgreSQL keeps its data across restarts.
 
 1. Register a farmer account and sign in.
-2. Open **Crop advice** and choose your district to fill temperature, humidity and 30-day rainfall from [Open-Meteo](https://open-meteo.com) (free, no key; only the district centre is sent). Add N, P, K and pH, or choose **Fill demo values**, then submit. The results also appear in **My history**.
+2. Open **Crop advice** and choose your district to fill temperature, humidity and 30-day rainfall from [Open-Meteo](https://open-meteo.com) (free, no key; only the district centre is sent). A reading outside the range the model knows, such as winter rainfall, is explained and left empty. Add N, P, K and pH, or choose **Fill demo values**, then submit. The results also appear in **My history**.
 3. Open **Market prices**, select a commodity, and inspect price dates and sources. The seven-day forecast is in the section above the price records.
 4. Authorized administrator accounts can upload a validated CSV with source provenance. See the [deployment guide](docs/DEPLOYMENT.md) and [import contract](docs/PRICE_DATA_IMPORT.md).
 
@@ -60,6 +72,7 @@ To run the PostgreSQL integration test locally, create a `merokrishi_test` datab
 
 - The crop model uses a 2,200-row benchmark with 22 classes. It reached 99.32% held-out benchmark accuracy. Crop scores are uncalibrated, and the model needs independent field validation in Nepal. See the [crop evaluation](backend/reports/crop_model_evaluation.md).
 - Bundled historical prices cover four Kalimati commodity grades and end on 2021-05-13. Dates and prices are for Kathmandu wholesale observations. The selected persistence baseline carried the most recent observation forward and beat the Random Forest on validation MAE for all four grades. See the [price evaluation](backend/reports/price_model_evaluation.md) and [dataset provenance](data/README.md).
+- The seven-day outlook and the next-day models are about level with repeating the last price on MAE. The outlook has a lower RMSE. See the [outlook evaluation](backend/reports/outlook_evaluation.md) for each day and produce.
 - The dashboard labels historical forecast demonstrations explicitly. A current-mode request with stale source data returns an error.
 
 ## Development and submission
@@ -69,6 +82,8 @@ To run the PostgreSQL integration test locally, create a `merokrishi_test` datab
 - [Database tables and migrations](docs/DATABASE.md)
 - [ML plan: features, splits and model selection](docs/ML_PLAN.md)
 - [User stories](docs/USER_STORIES.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Test report](docs/TEST_REPORT.md)
 - [API contract](docs/API_CONTRACT.md)
 - [Software requirements](docs/SRS.md)
 - [Requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md)
@@ -76,4 +91,4 @@ To run the PostgreSQL integration test locally, create a `merokrishi_test` datab
 - [Submission draft](docs/FYP_REPORT_DRAFT.md)
 - [Presentation draft](docs/FYP_PRESENTATION.md)
 
-From `backend/`, install `requirements-dev.txt`, then run `ruff check .` and `python -m pytest -q`. Reproduce model training with `python -m scripts.train_crop_model` and `python -m scripts.train_price_models`. Model metrics, provenance, desktop/mobile screenshots, and editable Word and PowerPoint drafts are available from the [GitHub Actions runs](https://github.com/aayushpoudel877-collab/MeroKrishi/actions?query=branch%3Afeature%2Ffyp-demo). For frontend development, run `npm install` and `npm run dev` from `frontend/` with the API running on port 8000.
+From `backend/`, install `requirements-dev.txt`, then run `ruff check .` and `python -m pytest -q`. From `frontend/`, run `npm test`. Reproduce model training with `python -m scripts.train_crop_model` and `python -m scripts.train_price_models`. Model metrics, provenance, desktop/mobile screenshots, and editable Word and PowerPoint drafts are available from the [GitHub Actions runs](https://github.com/aayushpoudel877-collab/MeroKrishi/actions?query=branch%3Afeature%2Ffyp-demo). For frontend development, run `npm install` and `npm run dev` from `frontend/` with the API running on port 8000.

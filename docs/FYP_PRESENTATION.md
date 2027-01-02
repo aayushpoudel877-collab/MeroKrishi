@@ -27,25 +27,26 @@
 
 ## 5 · Price evaluation
 
-- Four selected Kalimati commodity grades from 2013 to 2021.
-- Chronological validation favored persistence on MAE for all four grades.
-- Show model comparison from `backend/reports/price_model_evaluation.md` and the seven-horizon persistence metrics from the CI artifact.
+- Seven-day outlook: gradient boosting, tested on recent prices the models never saw.
+- Day 7: MAE Rs 12.48 against Rs 12.53 for the last price; RMSE 40.26 against 42.17.
+- 81% of real prices fell inside the 80% range.
+- The first study on four grades (2013 to 2021) favored persistence over Random Forest.
 
 ## 6 · Live demo
 
-- Register and submit the demonstration crop inputs.
+- Show today's prices, yesterday's prices and the forecast comparison.
+- Choose a produce and explain its seven-day range.
+- Register, choose a district, enter soil values and get three crops.
 - Open saved recommendations. Switch to Nepali on a mobile viewport.
-- Select a Kalimati series and show the historical forecast with its original dates.
-- Show the administrator upload contract and crop benchmark evaluation.
+- Show the administrator import and the crop evaluation.
 
 ## 7 · Testing and deployment
 
-- Show the Docker services, readiness endpoint, backend checks and Chromium screenshots.
-- Insert the actual verified test run URLs and counts.
-- Explain how to rebuild the crop artifact and import verified prices.
+- Show the results in `docs/TEST_REPORT.md` and the GitHub Actions page.
+- Explain how to start the system with Docker or `run-local.ps1`.
 
 ## 8 · Limitations and next work
 
-- Obtain rights-cleared recent market observations and independent Nepal farm data.
-- Add supervised model promotion and account recovery before wider deployment.
+- Test the crop model with field data from Nepal, and add vegetables to it.
+- Add account recovery before wider use.
 - Questions and demonstration.
